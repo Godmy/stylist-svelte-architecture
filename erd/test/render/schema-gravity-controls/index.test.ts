@@ -14,7 +14,7 @@ beforeEach(()=>{
 });
 afterEach(()=>{cleanup();vi.unstubAllGlobals();});
 
-async function open(view: ReturnType<typeof render>) {
+async function open(view: { container: HTMLElement }) {
 	const panel=view.container.querySelector<HTMLDetailsElement>('.schema-gravity')!;
 	panel.open=true;await fireEvent(panel,new Event('toggle'));
 }
@@ -43,7 +43,7 @@ test('multiple local zones can be selected, edited independently and deleted',as
 	await fireEvent.click(view.getByRole('button',{name:'Add boost here'}));
 	await fireEvent.click(view.getByRole('button',{name:'Add boost here'}));
 	await fireEvent.input(view.getByRole('slider',{name:'Zone radius'}),{target:{value:'350'}});
-	await fireEvent.click(view.getByRole('button',{name:'Zone 1',exact:true}));
+	await fireEvent.click(view.getByRole('button',{name:'Zone 1'}));
 	expect((view.getByRole('slider',{name:'Zone radius'}) as HTMLInputElement).value).toBe('180');
 	await fireEvent.click(view.getByRole('button',{name:'Delete zone'}));
 	expect((view.getByRole('slider',{name:'Zone radius'}) as HTMLInputElement).value).toBe('350');
