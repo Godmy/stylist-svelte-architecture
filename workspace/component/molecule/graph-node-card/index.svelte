@@ -10,7 +10,7 @@
 
 	let props: RecipeGraphNodeCard & HTMLAttributes<HTMLDivElement> = $props();
 	const state = createGraphNodeCardState(() => props);
-	const t = useMessage('graph-node-card', WORKSPACE_GRAPH_NODE_CARD_MESSAGE);
+	const t = useMessage(WORKSPACE_GRAPH_NODE_CARD_MESSAGE);
 </script>
 
 <div class={state.containerClass} {...state.restProps}>

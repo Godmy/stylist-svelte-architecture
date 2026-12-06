@@ -1,9 +1,17 @@
+import type { MessageCatalog } from '$stylist/localization/type/object/message-catalog';
+
 /** Messages of ScreenshotSelector. */
 export const CANVAS_SCREENSHOT_SELECTOR_MESSAGE = {
-	en: {
-		label: 'Screenshot selection area'
+	id: 'canvas/component/molecule/screenshot-selector',
+	role: {
+		label: 'aria-label'
 	},
-	ru: {
-		label: 'Область снимка экрана'
+	text: {
+		en: {
+			label: 'Screenshot selection area'
+		},
+		ru: {
+			label: 'Область снимка экрана'
+		}
 	}
-} as const;
+} as const satisfies MessageCatalog;

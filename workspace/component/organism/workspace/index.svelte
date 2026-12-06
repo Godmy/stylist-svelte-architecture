@@ -17,7 +17,7 @@
 
 	let props: RecipeWorkspace = $props();
 	const state = createWorkspaceState(() => props);
-	const t = useMessage('workspace', WORKSPACE_WORKSPACE_MESSAGE);
+	const t = useMessage(WORKSPACE_WORKSPACE_MESSAGE);
 </script>
 
 <svelte:window

@@ -6,7 +6,7 @@
 	import { useMessage } from '$stylist/localization/function/hook/use-message';
 
 	const props: RecipeCanvasToolbar = $props();
-	const t = useMessage('canvas-toolbar', CANVAS_CANVAS_TOOLBAR_MESSAGE);
+	const t = useMessage(CANVAS_CANVAS_TOOLBAR_MESSAGE);
 	const state = createCanvasToolbarState(() => props);
 	const lineWidthId = $props.id();
 </script>

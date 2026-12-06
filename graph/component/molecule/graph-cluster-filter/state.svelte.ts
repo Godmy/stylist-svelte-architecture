@@ -8,7 +8,7 @@ export function createGraphClusterFilterComponentState(
 	getProps: () => Pick<RecipeGraphClusterFilter, 'clusters'>
 ) {
 	const props = $derived(getProps());
-	const t = useMessage('graph-cluster-filter', GRAPH_GRAPH_CLUSTER_FILTER_MESSAGE);
+	const t = useMessage(GRAPH_GRAPH_CLUSTER_FILTER_MESSAGE);
 	// Own clusters, or the library's assembly layers in their fixed order.
 	const entries = $derived(
 		props['clusters'] ??

@@ -71,7 +71,7 @@ export function createStylistGraphWorkspaceComponentState(
 			endId: connection.endId
 		};
 	}
-	const t = useMessage('stylist-graph-workspace', WORKSPACE_STYLIST_GRAPH_WORKSPACE_MESSAGE);
+	const t = useMessage(WORKSPACE_STYLIST_GRAPH_WORKSPACE_MESSAGE);
 	// Texts of a new node follow the provider locale; the rest of the draft is plain data.
 	const defaultNodeDraft = (): GraphNodeDraft => ({
 		...DEFAULT_NODE_DRAFT,

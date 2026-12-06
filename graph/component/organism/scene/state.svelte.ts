@@ -20,7 +20,7 @@ const DEFAULT_CAMERA_CONTROL = {
 
 export function createSceneState(getProps: () => RecipeScene) {
 	const props = $derived(getProps());
-	const t = useMessage('scene', GRAPH_SCENE_MESSAGE);
+	const t = useMessage(GRAPH_SCENE_MESSAGE);
 	const sceneManager = new SceneObjectManager();
 	let cameraControl = $state(DEFAULT_CAMERA_CONTROL);
 	let debugInfo = $state<SceneDebugInfo>({

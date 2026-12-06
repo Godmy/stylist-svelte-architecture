@@ -9,7 +9,7 @@
 
 	let props: RecipeViewport = $props();
 	const state = createViewportState(() => props);
-	const t = useMessage('viewport', WORKSPACE_VIEWPORT_MESSAGE);
+	const t = useMessage(WORKSPACE_VIEWPORT_MESSAGE);
 </script>
 
 <div

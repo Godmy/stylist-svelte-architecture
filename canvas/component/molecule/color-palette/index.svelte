@@ -7,7 +7,7 @@
 
 	let props: RecipeColorPalette = $props();
 	const state = createColorPaletteState(() => props);
-	const t = useMessage('color-palette', CANVAS_COLOR_PALETTE_MESSAGE);
+	const t = useMessage(CANVAS_COLOR_PALETTE_MESSAGE);
 </script>
 
 <div class={state.rootClass} {...state.restProps}>

@@ -11,7 +11,7 @@
 	const contract: LayoutHTMLAttributes<HTMLDivElement> & RecipeMinimap & { class?: string } =
 		$props();
 	const state = createMinimapState(() => contract);
-	const t = useMessage('minimap', WORKSPACE_MINIMAP_MESSAGE);
+	const t = useMessage(WORKSPACE_MINIMAP_MESSAGE);
 </script>
 
 <div

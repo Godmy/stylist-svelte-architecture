@@ -10,7 +10,7 @@
 
 	let props: NodePropertiesProps = $props();
 	const state = createNodePropertiesState(() => props);
-	const t = useMessage('node-properties', WORKSPACE_NODE_PROPERTIES_MESSAGE);
+	const t = useMessage(WORKSPACE_NODE_PROPERTIES_MESSAGE);
 	const title = $derived(props.title ?? t('title'));
 </script>
 

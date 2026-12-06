@@ -5,7 +5,7 @@ import { useMessage } from '$stylist/localization/function/hook/use-message';
 export function createSceneLauncherComponentState() {
 	type ActiveScene = 'circle' | 'hyperspace' | null;
 
-	const t = useMessage('scene-launcher', WEBGL_SCENE_LAUNCHER_MESSAGE);
+	const t = useMessage(WEBGL_SCENE_LAUNCHER_MESSAGE);
 	let container: HTMLDivElement;
 	let activeScene = $state<ActiveScene>(null);
 	function handleFullscreenChange() {

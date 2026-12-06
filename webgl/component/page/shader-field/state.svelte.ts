@@ -3,7 +3,7 @@ import { useMessage } from '$stylist/localization/function/hook/use-message';
 
 /** Reactive behavior of shader-field; props are read lazily when needed. */
 export function createShaderFieldComponentState() {
-	const t = useMessage('shader-field', WEBGL_SHADER_FIELD_MESSAGE);
+	const t = useMessage(WEBGL_SHADER_FIELD_MESSAGE);
 	let speed = $state(1);
 	let color = $state('#80b7eb');
 	let supported = $state(true);

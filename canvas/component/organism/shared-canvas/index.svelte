@@ -16,7 +16,7 @@
 
 	const contract: RecipeSharedCanvas = $props();
 	const state = createSharedCanvasState(() => contract);
-	const t = useMessage('shared-canvas', CANVAS_SHARED_CANVAS_MESSAGE);
+	const t = useMessage(CANVAS_SHARED_CANVAS_MESSAGE);
 	const icons = ObjectManagerSharedCanvas.actionIcons;
 
 	$effect(() => {

@@ -6,7 +6,7 @@
 
 	const props: RecipeScreenshotSelector = $props();
 	const state = createScreenshotSelectorState(() => props);
-	const t = useMessage('screenshot-selector', CANVAS_SCREENSHOT_SELECTOR_MESSAGE);
+	const t = useMessage(CANVAS_SCREENSHOT_SELECTOR_MESSAGE);
 
 	$effect(() => {
 		void state.paths;

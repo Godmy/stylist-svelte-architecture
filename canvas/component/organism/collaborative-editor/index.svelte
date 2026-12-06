@@ -9,7 +9,7 @@
 	let props: RecipeCollaborativeEditor = $props();
 
 	const state = createCollaborativeEditorState(() => props);
-	const t = useMessage('collaborative-editor', CANVAS_COLLABORATIVE_EDITOR_MESSAGE);
+	const t = useMessage(CANVAS_COLLABORATIVE_EDITOR_MESSAGE);
 
 	let editorRef: HTMLDivElement | undefined;
 

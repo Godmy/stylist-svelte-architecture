@@ -63,7 +63,7 @@ export function createZwickySceneState(getProps: () => RecipeZwickyScene) {
 	const overlayClass = $derived(
 		ClassNamesManager.merge('zwicky-scene__overlay', props.overlayClass?.toString() ?? '')
 	);
-	const t = useMessage('zwicky-scene', GRAPH_ZWICKY_SCENE_MESSAGE);
+	const t = useMessage(GRAPH_ZWICKY_SCENE_MESSAGE);
 	const title = $derived(props.title ?? t('title'));
 	const text = $derived({
 		badge: props.text?.badge ?? t('badge'),

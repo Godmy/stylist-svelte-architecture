@@ -4,7 +4,7 @@
 	import type { RecipeGraphTooltip } from '$stylist/graph/interface/recipe/graph-tooltip';
 
 	let { node, x, y, containerWidth = 800, containerHeight = 600 }: RecipeGraphTooltip = $props();
-	const t = useMessage('graph-tooltip', GRAPH_GRAPH_TOOLTIP_MESSAGE);
+	const t = useMessage(GRAPH_GRAPH_TOOLTIP_MESSAGE);
 
 	const TOOLTIP_W = 280;
 	const TOOLTIP_H = 200;
