@@ -3,7 +3,8 @@ import type { SchemaGravityZone } from '$stylist/erd/type/object/schema-gravity-
 import type { SchemaDependency as SchemaDependencyData } from '$stylist/erd/type/object/schema-dependency';
 import type { SchemaTablePosition } from '$stylist/erd/type/object/schema-table-position';
 import type { RecipeSchemaView } from '$stylist/erd/interface/recipe/schema-view';
-import { createSchemaDependencyRoutes } from '$stylist/erd/function/create/schema-dependency-routes';
+import type { SchemaDependencyRoute } from '$stylist/erd/type/object/schema-dependency-route';
+import { createSchemaDependencyRouteSteps } from '$stylist/erd/function/create/schema-dependency-route-steps';
 import { orderDomainsByConnectionStrength } from '$stylist/erd/function/transform/order-domains-by-connection';
 import { groupBy } from '$stylist/theme/function/script/collection/group-by';
 import { indexBy } from '$stylist/theme/function/script/collection/index-by';
@@ -368,10 +369,16 @@ export function createSchemaViewState(getProps: () => RecipeSchemaView) {
 		return panels;
 	});
 
-	const dependencyRoutes = $derived(
-		createSchemaDependencyRoutes(
-			document,
-			positions,
+	// Routing a large schema takes seconds, so it runs in slices: the first slice runs at once
+	// (small schemas finish in it), the rest continues between frames. The previous routes stay
+	// on screen until the new ones are complete; a newer input cancels an unfinished run.
+	const ROUTE_SLICE_MS = 12;
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- replaced whole, never mutated
+	let dependencyRoutes = $state.raw(new Map<string, SchemaDependencyRoute>());
+	$effect(() => {
+		const steps = createSchemaDependencyRouteSteps(
+			$state.snapshot(document),
+			$state.snapshot(positions),
 			tableHeaderHeight,
 			tableFieldHeight,
 			compact ? 12 : 18,
@@ -382,9 +389,24 @@ export function createSchemaViewState(getProps: () => RecipeSchemaView) {
 				width: panel.width,
 				height: compact ? 30 : 44
 			})),
-			{ radius: gravityRadius, strength: gravityStrength, zones: gravityZones }
-		)
-	);
+			{ radius: gravityRadius, strength: gravityStrength, zones: $state.snapshot(gravityZones) }
+		);
+		let timer: ReturnType<typeof setTimeout> | undefined;
+		const run = () => {
+			const until = performance.now() + ROUTE_SLICE_MS;
+			for (;;) {
+				const step = steps.next();
+				if (step.done) {
+					dependencyRoutes = step.value;
+					return;
+				}
+				if (performance.now() >= until) break;
+			}
+			timer = setTimeout(run, 0);
+		};
+		untrack(run);
+		return () => clearTimeout(timer);
+	});
 	const canvasSize = $derived(createCanvasSize(positions));
 	const scaledCanvasSize = $derived({
 		width: Math.ceil(canvasSize.width * zoom + focusPadding.x * 2),

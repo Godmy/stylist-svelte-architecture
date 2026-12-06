@@ -21,7 +21,9 @@ export {
 	SCIENCE_DOMAIN_SCHEMA_TEXT
 } from './const';
 export {
+	bundleSchemaDependencyRouteSteps,
 	bundleSchemaDependencyRoutes,
+	createSchemaDependencyRouteSteps,
 	createSchemaDependencyRoutes,
 	mergeSchemaDocuments,
 	orderDomainsByConnectionStrength,
