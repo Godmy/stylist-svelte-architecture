@@ -17,38 +17,81 @@ export function bundleSchemaDependencyRoutes(
 		points: route.points.map((point) => ({ ...point }))
 	}));
 	const margin = 8;
-	const clear = (points: SchemaDependencyRoute['points']) => {
-		for (let i = 0; i < points.length - 1; i++) {
-			const a = points[i],
-				b = points[i + 1];
-			for (const box of obstacles) {
-				// The short horizontal field stubs must be allowed to leave/enter their
-				// own card's safety margin. Every other obstacle remains solid.
-				const endpoint = i === 0 ? a : i === points.length - 2 ? b : null;
-				const outside = i === 0 ? b : a;
-				if (
-					endpoint &&
-					a.y === b.y &&
-					endpoint.y >= box.y &&
-					endpoint.y <= box.y + box.height &&
-					((endpoint.x === box.x && outside.x <= box.x) ||
-						(endpoint.x === box.x + box.width && outside.x >= box.x + box.width))
-				)
-					continue;
-				const left = box.x - margin,
-					right = box.x + box.width + margin;
-				const top = box.y - margin,
-					bottom = box.y + box.height + margin;
-				if (
-					a.x === b.x
-						? a.x > left && a.x < right && Math.max(a.y, b.y) > top && Math.min(a.y, b.y) < bottom
-						: a.y > top && a.y < bottom && Math.max(a.x, b.x) > left && Math.min(a.x, b.x) < right
-				)
-					return false;
+	// Whether segment i of a route keeps clear of every card; the result depends only on
+	// the segment, its position in the route and the route length.
+	// Cards are filed in a coarse grid by their margin box, so a segment is tested only
+	// against the cards whose cells it crosses; any other card cannot touch it.
+	const cell = 256;
+	const cells = new Map<number, number[]>();
+	const cellKey = (cx: number, cy: number) => cx * 65536 + cy;
+	obstacles.forEach((box, index) => {
+		for (
+			let cx = Math.floor((box.x - margin) / cell);
+			cx <= Math.floor((box.x + box.width + margin) / cell);
+			cx++
+		)
+			for (
+				let cy = Math.floor((box.y - margin) / cell);
+				cy <= Math.floor((box.y + box.height + margin) / cell);
+				cy++
+			) {
+				const list = cells.get(cellKey(cx, cy));
+				if (list) list.push(index);
+				else cells.set(cellKey(cx, cy), [index]);
 			}
+	});
+	const nearby = (a: { x: number; y: number }, b: { x: number; y: number }) => {
+		const found = new Set<number>();
+		for (
+			let cx = Math.floor(Math.min(a.x, b.x) / cell);
+			cx <= Math.floor(Math.max(a.x, b.x) / cell);
+			cx++
+		)
+			for (
+				let cy = Math.floor(Math.min(a.y, b.y) / cell);
+				cy <= Math.floor(Math.max(a.y, b.y) / cell);
+				cy++
+			)
+				for (const index of cells.get(cellKey(cx, cy)) ?? []) found.add(index);
+		return found;
+	};
+	const clearSegment = (points: SchemaDependencyRoute['points'], i: number) => {
+		const a = points[i],
+			b = points[i + 1];
+		for (const index of nearby(a, b)) {
+			const box = obstacles[index];
+			// The short horizontal field stubs must be allowed to leave/enter their
+			// own card's safety margin. Every other obstacle remains solid.
+			const endpoint = i === 0 ? a : i === points.length - 2 ? b : null;
+			const outside = i === 0 ? b : a;
+			if (
+				endpoint &&
+				a.y === b.y &&
+				endpoint.y >= box.y &&
+				endpoint.y <= box.y + box.height &&
+				((endpoint.x === box.x && outside.x <= box.x) ||
+					(endpoint.x === box.x + box.width && outside.x >= box.x + box.width))
+			)
+				continue;
+			const left = box.x - margin,
+				right = box.x + box.width + margin;
+			const top = box.y - margin,
+				bottom = box.y + box.height + margin;
+			if (
+				a.x === b.x
+					? a.x > left && a.x < right && Math.max(a.y, b.y) > top && Math.min(a.y, b.y) < bottom
+					: a.y > top && a.y < bottom && Math.max(a.x, b.x) > left && Math.min(a.x, b.x) < right
+			)
+				return false;
 		}
 		return true;
 	};
+	// Per route: which segments are clear now and how many are not. A move changes only
+	// the segments around the moved pair, so only those are checked again.
+	const segmentClear = entries.map(({ points }) =>
+		points.slice(1).map((_, i) => clearSegment(points, i))
+	);
+	const blockedSegments = segmentClear.map((list) => list.filter((clear) => !clear).length);
 	for (let iteration = 0; iteration < 24 && attractionRadius > 0; iteration++) {
 		const segments = entries.flatMap((entry, routeIndex) =>
 			entry.points.slice(1).map((b, index) => {
@@ -69,9 +112,9 @@ export function bundleSchemaDependencyRoutes(
 		);
 		// Spatial buckets make attraction local even on larger schemas. Only
 		// parallel sections with a shared projected span contribute any force.
-		const buckets = new Map<string, typeof segments>();
+		const buckets = new Map<number, typeof segments>();
 		for (const segment of segments) {
-			const key = `${segment.horizontal}:${Math.floor(segment.normal / attractionRadius)}`;
+			const key = Math.floor(segment.normal / attractionRadius) * 2 + (segment.horizontal ? 1 : 0);
 			const bucket = buckets.get(key) ?? [];
 			bucket.push(segment);
 			buckets.set(key, bucket);
@@ -83,7 +126,7 @@ export function bundleSchemaDependencyRoutes(
 				mass = 0;
 			const band = Math.floor(segment.normal / attractionRadius);
 			for (let bucketIndex = band - 1; bucketIndex <= band + 1; bucketIndex++) {
-				for (const neighbor of buckets.get(`${segment.horizontal}:${bucketIndex}`) ?? []) {
+				for (const neighbor of buckets.get(bucketIndex * 2 + (segment.horizontal ? 1 : 0)) ?? []) {
 					if (neighbor.routeIndex === segment.routeIndex) continue;
 					const distance = Math.abs(segment.normal - neighbor.normal);
 					if (distance >= attractionRadius) continue;
@@ -130,7 +173,15 @@ export function bundleSchemaDependencyRoutes(
 							: { ...point, x: point.x + delta }
 						: point
 				);
-				if (!clear(candidate)) continue;
+				const list = segmentClear[segment.routeIndex];
+				const changed = [index - 1, index, index + 1].filter((i) => i >= 0 && i < list.length);
+				const blockedElsewhere =
+					blockedSegments[segment.routeIndex] - changed.filter((i) => !list[i]).length;
+				if (blockedElsewhere > 0) continue;
+				const checks = changed.map((i) => clearSegment(candidate, i));
+				if (checks.includes(false)) continue;
+				for (const i of changed) list[i] = true;
+				blockedSegments[segment.routeIndex] = 0;
 				entry.points = candidate;
 				movement = Math.max(movement, Math.abs(delta));
 				break;

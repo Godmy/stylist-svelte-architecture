@@ -118,13 +118,29 @@ export function createSchemaDependencyRoutes(
 		vertical = new Uint8Array(count);
 	// Block segments as well as nodes: a long compressed-grid segment can cross a card
 	// even when both its endpoints happen to be in free space.
+	// First index whose coordinate is >= value; only the rows and columns around a card can
+	// satisfy the conditions below, so the scan is limited to them.
+	const lowerBound = (values: number[], value: number) => {
+		let lo = 0,
+			hi = values.length;
+		while (lo < hi) {
+			const mid = (lo + hi) >> 1;
+			if (values[mid] < value) lo = mid + 1;
+			else hi = mid;
+		}
+		return lo;
+	};
 	for (const card of obstacles) {
 		const left = card.x - clearance,
 			right = card.x + card.width + clearance;
 		const top = card.y - clearance,
 			bottom = card.y + card.height + clearance;
-		for (let iy = 0; iy < ny; iy++)
-			for (let ix = 0; ix < nx; ix++) {
+		const iyFrom = Math.max(0, lowerBound(y, top) - 1),
+			iyTo = Math.min(ny, lowerBound(y, bottom) + 1);
+		const ixFrom = Math.max(0, lowerBound(x, left) - 1),
+			ixTo = Math.min(nx, lowerBound(x, right) + 1);
+		for (let iy = iyFrom; iy < iyTo; iy++)
+			for (let ix = ixFrom; ix < ixTo; ix++) {
 				const node = iy * nx + ix;
 				if (y[iy] > top && y[iy] < bottom) {
 					if (x[ix] > left && x[ix] < right) blocked[node] = 1;
@@ -138,9 +154,19 @@ export function createSchemaDependencyRoutes(
 	const distance = new Float64Array(count * 2).fill(Infinity);
 	const previous = new Int32Array(count * 2).fill(-1);
 	const touched: number[] = [];
-	const traffic = new Map<number, number>();
+	// An edge is named by its lower node and orientation: node * 2 for the edge to the
+	// right neighbour, node * 2 + 1 for the edge to the neighbour below.
+	const traffic = new Uint32Array(count * 2);
 	const targetTraffic = new Map<string, Set<number>>();
-	const edgeKey = (a: number, b: number) => (a < b ? a * count + b : b * count + a);
+	const edgeKey = (a: number, b: number) => {
+		const low = a < b ? a : b;
+		return low * 2 + (Math.abs(a - b) === 1 && nx > 1 ? 0 : 1);
+	};
+	// Binary heap on parallel arrays, ordered by estimate exactly like an object heap.
+	let heapState = new Int32Array(1024),
+		heapCost = new Float64Array(1024),
+		heapEstimate = new Float64Array(1024),
+		heapSize = 0;
 	// Local relations get first choice of lanes; long inter-cluster routes use the
 	// remaining channels. Stable ordering prevents paths jumping between renders.
 	entries.sort(
@@ -169,43 +195,65 @@ export function createSchemaDependencyRoutes(
 			distance[state] = Infinity;
 			previous[state] = -1;
 		}
-		const heap: { state: number; cost: number; estimate: number }[] = [];
-		const heuristic = (node: number) =>
-			(sharedLanes.size ? 0.65 : 1) *
-			Math.min(
-				...goals.map(
-					(goal) =>
-						Math.abs(x[node % nx] - x[goal.node % nx]) +
-						Math.abs(y[Math.floor(node / nx)] - y[Math.floor(goal.node / nx)])
-				)
-			);
+		const weight = sharedLanes.size ? 0.65 : 1;
+		const goalX = goals.map((goal) => x[goal.node % nx]),
+			goalY = goals.map((goal) => y[Math.floor(goal.node / nx)]);
+		const heuristic = (node: number) => {
+			const nodeX = x[node % nx],
+				nodeY = y[Math.floor(node / nx)];
+			let best = Infinity;
+			for (let i = 0; i < goalX.length; i++) {
+				const estimate = Math.abs(nodeX - goalX[i]) + Math.abs(nodeY - goalY[i]);
+				if (estimate < best) best = estimate;
+			}
+			return weight * best;
+		};
+		heapSize = 0;
 		const push = (state: number, cost: number) => {
-			const item = { state, cost, estimate: cost + heuristic(Math.floor(state / 2)) };
-			let index = heap.length;
-			heap.push(item);
+			const estimate = cost + heuristic(Math.floor(state / 2));
+			if (heapSize === heapState.length) {
+				const grow = <T extends Int32Array | Float64Array>(from: T, to: T) => (to.set(from), to);
+				heapState = grow(heapState, new Int32Array(heapSize * 2));
+				heapCost = grow(heapCost, new Float64Array(heapSize * 2));
+				heapEstimate = grow(heapEstimate, new Float64Array(heapSize * 2));
+			}
+			let index = heapSize++;
 			while (index > 0) {
 				const parent = (index - 1) >> 1;
-				if (heap[parent].estimate <= item.estimate) break;
-				heap[index] = heap[parent];
+				if (heapEstimate[parent] <= estimate) break;
+				heapState[index] = heapState[parent];
+				heapCost[index] = heapCost[parent];
+				heapEstimate[index] = heapEstimate[parent];
 				index = parent;
 			}
-			heap[index] = item;
+			heapState[index] = state;
+			heapCost[index] = cost;
+			heapEstimate[index] = estimate;
 		};
+		let currentState = 0,
+			currentCost = 0;
 		const pop = () => {
-			const first = heap[0],
-				last = heap.pop()!;
-			if (heap.length) {
+			currentState = heapState[0];
+			currentCost = heapCost[0];
+			const size = --heapSize;
+			const lastState = heapState[size],
+				lastCost = heapCost[size],
+				lastEstimate = heapEstimate[size];
+			if (size) {
 				let index = 0;
-				while (index * 2 + 1 < heap.length) {
+				while (index * 2 + 1 < size) {
 					let child = index * 2 + 1;
-					if (child + 1 < heap.length && heap[child + 1].estimate < heap[child].estimate) child++;
-					if (heap[child].estimate >= last.estimate) break;
-					heap[index] = heap[child];
+					if (child + 1 < size && heapEstimate[child + 1] < heapEstimate[child]) child++;
+					if (heapEstimate[child] >= lastEstimate) break;
+					heapState[index] = heapState[child];
+					heapCost[index] = heapCost[child];
+					heapEstimate[index] = heapEstimate[child];
 					index = child;
 				}
-				heap[index] = last;
+				heapState[index] = lastState;
+				heapCost[index] = lastCost;
+				heapEstimate[index] = lastEstimate;
 			}
-			return first;
 		};
 		for (const start of starts) {
 			touched.push(start.node * 2);
@@ -213,38 +261,58 @@ export function createSchemaDependencyRoutes(
 			push(start.node * 2, clearance);
 		}
 		let finish = -1;
-		while (heap.length) {
-			const current = pop();
-			if (current.cost !== distance[current.state]) continue;
-			const node = Math.floor(current.state / 2),
-				direction = current.state % 2;
+		while (heapSize) {
+			pop();
+			if (currentCost !== distance[currentState]) continue;
+			const node = Math.floor(currentState / 2),
+				direction = currentState % 2;
 			if (goalNodes.has(node) && (!trunk || direction === 0)) {
-				finish = current.state;
+				finish = currentState;
 				break;
 			}
 			const ix = node % nx,
 				iy = Math.floor(node / nx);
-			const neighbors: [number, number, number][] = [];
-			if (ix > 0 && !horizontal[node - 1]) neighbors.push([node - 1, 0, x[ix] - x[ix - 1]]);
-			if (ix + 1 < nx && !horizontal[node]) neighbors.push([node + 1, 0, x[ix + 1] - x[ix]]);
-			if (iy > 0 && !vertical[node - nx]) neighbors.push([node - nx, 1, y[iy] - y[iy - 1]]);
-			if (iy + 1 < ny && !vertical[node]) neighbors.push([node + nx, 1, y[iy + 1] - y[iy]]);
-			for (const [next, orientation, length] of neighbors) {
+			// Neighbours in the order left, right, up, down, without allocating per node.
+			for (let side = 0; side < 4; side++) {
+				let next: number, orientation: number, length: number;
+				if (side === 0) {
+					if (ix === 0 || horizontal[node - 1]) continue;
+					next = node - 1;
+					orientation = 0;
+					length = x[ix] - x[ix - 1];
+				} else if (side === 1) {
+					if (ix + 1 >= nx || horizontal[node]) continue;
+					next = node + 1;
+					orientation = 0;
+					length = x[ix + 1] - x[ix];
+				} else if (side === 2) {
+					if (iy === 0 || vertical[node - nx]) continue;
+					next = node - nx;
+					orientation = 1;
+					length = y[iy] - y[iy - 1];
+				} else {
+					if (iy + 1 >= ny || vertical[node]) continue;
+					next = node + nx;
+					orientation = 1;
+					length = y[iy + 1] - y[iy];
+				}
 				if (blocked[next]) continue;
-				const key = edgeKey(node, next);
+				const key = orientation
+					? (next < node ? next : node) * 2 + 1
+					: (next < node ? next : node) * 2;
 				// Existing lanes to this field attract branches; traffic to other fields
 				// still discourages unnecessary overlaps. All costs remain positive.
-				const shared = sharedLanes.has(key);
+				const shared = sharedLanes.size > 0 && sharedLanes.has(key);
 				const cost =
-					current.cost +
+					currentCost +
 					length * (shared ? 0.65 : 1) +
 					(orientation === direction ? 0 : 24) +
-					(shared ? 0 : (traffic.get(key) ?? 0) * (12 + length * 0.3));
+					(shared ? 0 : traffic[key] * (12 + length * 0.3));
 				const state = next * 2 + orientation;
 				if (cost >= distance[state]) continue;
 				if (distance[state] === Infinity) touched.push(state);
 				distance[state] = cost;
-				previous[state] = current.state;
+				previous[state] = currentState;
 				push(state, cost);
 			}
 		}
@@ -266,7 +334,7 @@ export function createSchemaDependencyRoutes(
 		}
 		for (let i = 1; i < nodes.length; i++) {
 			const key = edgeKey(nodes[i - 1], nodes[i]);
-			traffic.set(key, (traffic.get(key) ?? 0) + 1);
+			traffic[key]++;
 			sharedLanes.add(key);
 		}
 		targetTraffic.set(targetKey, sharedLanes);
