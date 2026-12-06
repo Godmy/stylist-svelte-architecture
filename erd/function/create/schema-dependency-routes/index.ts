@@ -16,6 +16,17 @@ export function createSchemaDependencyRoutes(
 ): Map<string, SchemaDependencyRoute> {
 	const result = new Map<string, SchemaDependencyRoute>();
 	if (!positions.length || !document.dependencies.length) return result;
+	// Plain copies: callers pass reactive $state proxies, and the hot loops below and in
+	// the bundling pass read these boxes millions of times.
+	const plain = ({ tableId, x, y, width, height }: SchemaTablePosition) => ({
+		tableId,
+		x,
+		y,
+		width,
+		height
+	});
+	positions = positions.map(plain);
+	reserved = reserved.map(plain);
 	const cards = new Map(positions.map((position) => [position.tableId, position]));
 	const tables = new Map(document.tables.map((table) => [table.id, table]));
 	const xs = new Set<number>();
@@ -123,9 +134,13 @@ export function createSchemaDependencyRoutes(
 					vertical[node] = 1;
 			}
 	}
-	const traffic = new Map<string, number>();
-	const targetTraffic = new Map<string, Set<string>>();
-	const edgeKey = (a: number, b: number) => (a < b ? `${a}:${b}` : `${b}:${a}`);
+	// Search buffers are allocated once; each route resets only the states it touched.
+	const distance = new Float64Array(count * 2).fill(Infinity);
+	const previous = new Int32Array(count * 2).fill(-1);
+	const touched: number[] = [];
+	const traffic = new Map<number, number>();
+	const targetTraffic = new Map<string, Set<number>>();
+	const edgeKey = (a: number, b: number) => (a < b ? a * count + b : b * count + a);
 	// Local relations get first choice of lanes; long inter-cluster routes use the
 	// remaining channels. Stable ordering prevents paths jumping between renders.
 	entries.sort(
@@ -138,7 +153,7 @@ export function createSchemaDependencyRoutes(
 	for (const entry of entries) {
 		const { dependency, source, target, sy, ty, targetKey } = entry;
 		const trunk = trunks.get(targetKey);
-		const sharedLanes = targetTraffic.get(targetKey) ?? new Set<string>();
+		const sharedLanes = targetTraffic.get(targetKey) ?? new Set<number>();
 		const ports = (card: SchemaTablePosition, py: number, outgoing: boolean) => {
 			const px = outgoing ? card.x + card.width : card.x;
 			const escape = px + (outgoing ? clearance : -clearance);
@@ -150,8 +165,10 @@ export function createSchemaDependencyRoutes(
 		if (!starts.length || !goals.length) continue;
 		if (trunk) goals[0].node = yIndex.get(trunk.anchorY)! * nx + xIndex.get(trunk.x)!;
 		const goalNodes = new Set(goals.map((port) => port.node));
-		const distance = new Float64Array(count * 2).fill(Infinity);
-		const previous = new Int32Array(count * 2).fill(-1);
+		for (const state of touched.splice(0)) {
+			distance[state] = Infinity;
+			previous[state] = -1;
+		}
 		const heap: { state: number; cost: number; estimate: number }[] = [];
 		const heuristic = (node: number) =>
 			(sharedLanes.size ? 0.65 : 1) *
@@ -191,6 +208,7 @@ export function createSchemaDependencyRoutes(
 			return first;
 		};
 		for (const start of starts) {
+			touched.push(start.node * 2);
 			distance[start.node * 2] = clearance;
 			push(start.node * 2, clearance);
 		}
@@ -224,6 +242,7 @@ export function createSchemaDependencyRoutes(
 					(shared ? 0 : (traffic.get(key) ?? 0) * (12 + length * 0.3));
 				const state = next * 2 + orientation;
 				if (cost >= distance[state]) continue;
+				if (distance[state] === Infinity) touched.push(state);
 				distance[state] = cost;
 				previous[state] = current.state;
 				push(state, cost);

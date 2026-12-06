@@ -1,8 +1,9 @@
 import { WEBGL_SCENE_LAUNCHER_MESSAGE } from '$stylist/webgl/const/record/scene-launcher-message';
 import { useMessage } from '$stylist/localization/function/hook/use-message';
+import type { RecipeSceneLauncher } from '$stylist/webgl/interface/recipe/scene-launcher';
 
 /** Reactive behavior of scene-launcher; props are read lazily when needed. */
-export function createSceneLauncherComponentState() {
+export function createSceneLauncherComponentState(_props?: () => RecipeSceneLauncher) {
 	type ActiveScene = 'circle' | 'hyperspace' | null;
 
 	const t = useMessage(WEBGL_SCENE_LAUNCHER_MESSAGE);
