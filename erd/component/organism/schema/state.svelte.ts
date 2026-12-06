@@ -1,4 +1,4 @@
-import { untrack } from 'svelte';
+import { untrack, type Snippet } from 'svelte';
 import { DEFAULT_SCHEMA_TEXT } from '$stylist/erd/const/value/schema-text';
 import { EDIT_CANDIDATE_SCHEMA_TEXT } from '$stylist/erd/const/value/schema-text-candidate';
 import { SCIENCE_DOMAIN_SCHEMA_TEXT } from '$stylist/erd/const/value/schema-text-science-domain';
@@ -143,7 +143,18 @@ export function createSchemaState(getProps: () => RecipeSchema) {
 		schemaView?.resetLayout();
 	}
 
+	/** Hands the header snippet to `onToolbar` while the schema is mounted. */
+	function exposeToolbar(toolbar: Snippet) {
+		$effect(() => {
+			const take = getProps().onToolbar;
+			if (!take) return;
+			take(toolbar);
+			return () => take(undefined);
+		});
+	}
+
 	return {
+		exposeToolbar,
 		get liveSource() {
 			return liveSource;
 		},

@@ -12,7 +12,40 @@
 	// $derived reads *inside* createSchemaState do. untrack() says exactly
 	// that instead of tripping "did you mean a closure?" (state_referenced_locally).
 	const state = createSchemaState(() => props);
+	state.exposeToolbar(header);
 </script>
+
+{#snippet header()}
+	<div class="schema__header" class:schema__header--outside={!!props.onToolbar}>
+		<SchemaHeader
+			title={props.title}
+			stats={{
+				tables: state.parseResult.document.tables.length,
+				relations: state.parseResult.document.dependencies.length,
+				errors: state.parseResult.errors.length
+			}}
+			zoom={state.currentZoom}
+			showRelations={state.relationsVisible}
+			highlightRelations={state.relationHighlight}
+			layout={state.currentLayout}
+			mode={state.currentMode}
+			textPanelVisible={state.textPanelVisible}
+			persistLayout={props.persistLayout ?? false}
+			on:import={state.importSchema}
+			on:export={state.exportSchema}
+			on:zoom-in={state.zoomIn}
+			on:zoom-out={state.zoomOut}
+			on:zoom-reset={state.zoomReset}
+			on:layout-change={(event) => state.setLayout(event.detail.layout)}
+			on:toggle-relations={(event) => state.setRelationsVisible(event.detail.enabled)}
+			on:toggle-highlight={(event) => state.setRelationHighlight(event.detail.enabled)}
+			on:mode-change={(event) => state.setMode(event.detail.mode)}
+			on:toggle-text-panel={(event) => state.setTextPanelVisible(event.detail.visible)}
+			on:save-layout={state.saveLayout}
+			on:reset-layout={state.resetLayout}
+		/>
+	</div>
+{/snippet}
 
 <section class="schema">
 	<input
@@ -23,33 +56,7 @@
 		onchange={state.handleFileImport}
 	/>
 
-	<SchemaHeader
-		title={props.title}
-		stats={{
-			tables: state.parseResult.document.tables.length,
-			relations: state.parseResult.document.dependencies.length,
-			errors: state.parseResult.errors.length
-		}}
-		zoom={state.currentZoom}
-		showRelations={state.relationsVisible}
-		highlightRelations={state.relationHighlight}
-		layout={state.currentLayout}
-		mode={state.currentMode}
-		textPanelVisible={state.textPanelVisible}
-		persistLayout={props.persistLayout ?? false}
-		on:import={state.importSchema}
-		on:export={state.exportSchema}
-		on:zoom-in={state.zoomIn}
-		on:zoom-out={state.zoomOut}
-		on:zoom-reset={state.zoomReset}
-		on:layout-change={(event) => state.setLayout(event.detail.layout)}
-		on:toggle-relations={(event) => state.setRelationsVisible(event.detail.enabled)}
-		on:toggle-highlight={(event) => state.setRelationHighlight(event.detail.enabled)}
-		on:mode-change={(event) => state.setMode(event.detail.mode)}
-		on:toggle-text-panel={(event) => state.setTextPanelVisible(event.detail.visible)}
-		on:save-layout={state.saveLayout}
-		on:reset-layout={state.resetLayout}
-	/>
+	{#if !props.onToolbar}{@render header()}{/if}
 
 	<div class={`schema__workspace ${state.textPanelVisible ? '' : 'schema__workspace--full'}`}>
 		<div class="schema__view">
@@ -81,6 +88,26 @@
 </section>
 
 <style>
+	.schema__header {
+		display: contents;
+	}
+	/* In a host bar: one compact row without the header's own frame and hint. */
+	.schema__header--outside {
+		display: flex;
+		flex: 1;
+		min-width: 0;
+	}
+	.schema__header--outside :global(.schema-header) {
+		flex: 1;
+		flex-wrap: nowrap;
+		min-width: 0;
+		padding: 0;
+		border: 0;
+		background: transparent;
+	}
+	.schema__header--outside :global(.schema-header__hint) {
+		display: none;
+	}
 	.schema {
 		display: flex;
 		flex-direction: column;

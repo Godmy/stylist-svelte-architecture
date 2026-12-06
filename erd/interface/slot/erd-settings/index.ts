@@ -1,3 +1,4 @@
+import type { Snippet } from 'svelte';
 import type { SchemaLayout } from '$stylist/erd/type/alias/schema-layout';
 export interface SlotErdSettings {
 	title?: string;
@@ -11,4 +12,9 @@ export interface SlotErdSettings {
 	draggable?: boolean;
 	textPanelVisible?: boolean;
 	persistLayout?: boolean;
+	/**
+	 * Takes the header (counts, import, export, mode, relations, zoom) to render elsewhere,
+	 * such as a cabinet bar; the schema then leaves it out. Called with undefined on destroy.
+	 */
+	onToolbar?: (toolbar: Snippet | undefined) => void;
 }
