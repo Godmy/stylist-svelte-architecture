@@ -9,7 +9,7 @@ export interface RecipeSchemaGravity {
 	onStrengthChange: (value: number) => void;
 	onAdd: () => void;
 	onSelect: (id: string) => void;
-	onUpdate: (id: string, patch: Partial<Pick<SchemaGravityZone,'radius'|'strength'>>) => void;
+	onUpdate: (id: string, patch: Partial<Pick<SchemaGravityZone, 'radius' | 'strength'>>) => void;
 	onRemove: (id: string) => void;
 	onToggle: (open: boolean) => void;
 	onReset: () => void;

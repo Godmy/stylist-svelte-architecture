@@ -101,7 +101,9 @@ describe('SharedCanvas lessons', () => {
 
 		await fireEvent.pointerDown(board(), pointer(150, 150));
 		await fireEvent.pointerMove(board(), pointer(170, 160));
-		expect(onLiveUpdate.mock.lastCall?.[0]).toEqual([expect.objectContaining({ id: 'card', x: 120, y: 110 })]);
+		expect(onLiveUpdate.mock.lastCall?.[0]).toEqual([
+			expect.objectContaining({ id: 'card', x: 120, y: 110 })
+		]);
 		expect(onChange).not.toHaveBeenCalled();
 		await fireEvent.pointerMove(board(), pointer(150, 150));
 		await fireEvent.pointerUp(board(), pointer(150, 150));

@@ -25,31 +25,31 @@
 
 	{#snippet headerContent()}
 		<SchemaHeader
-		title={props.title}
-		stats={{
-			tables: state.parseResult.document.tables.length,
-			relations: state.parseResult.document.dependencies.length,
-			errors: state.parseResult.errors.length
-		}}
-		zoom={state.currentZoom}
-		showRelations={state.relationsVisible}
-		highlightRelations={state.relationHighlight}
-		layout={state.currentLayout}
-		mode={state.currentMode}
-		textPanelVisible={state.textPanelVisible}
-		persistLayout={props.persistLayout ?? false}
-		on:import={state.importSchema}
-		on:export={state.exportSchema}
-		on:zoom-in={state.zoomIn}
-		on:zoom-out={state.zoomOut}
-		on:zoom-reset={state.zoomReset}
-		on:layout-change={(event) => state.setLayout(event.detail.layout)}
-		on:toggle-relations={(event) => state.setRelationsVisible(event.detail.enabled)}
-		on:toggle-highlight={(event) => state.setRelationHighlight(event.detail.enabled)}
-		on:mode-change={(event) => state.setMode(event.detail.mode)}
-		on:toggle-text-panel={(event) => state.setTextPanelVisible(event.detail.visible)}
-		on:save-layout={state.saveLayout}
-		on:reset-layout={state.resetLayout}
+			title={props.title}
+			stats={{
+				tables: state.parseResult.document.tables.length,
+				relations: state.parseResult.document.dependencies.length,
+				errors: state.parseResult.errors.length
+			}}
+			zoom={state.currentZoom}
+			showRelations={state.relationsVisible}
+			highlightRelations={state.relationHighlight}
+			layout={state.currentLayout}
+			mode={state.currentMode}
+			textPanelVisible={state.textPanelVisible}
+			persistLayout={props.persistLayout ?? false}
+			on:import={state.importSchema}
+			on:export={state.exportSchema}
+			on:zoom-in={state.zoomIn}
+			on:zoom-out={state.zoomOut}
+			on:zoom-reset={state.zoomReset}
+			on:layout-change={(event) => state.setLayout(event.detail.layout)}
+			on:toggle-relations={(event) => state.setRelationsVisible(event.detail.enabled)}
+			on:toggle-highlight={(event) => state.setRelationHighlight(event.detail.enabled)}
+			on:mode-change={(event) => state.setMode(event.detail.mode)}
+			on:toggle-text-panel={(event) => state.setTextPanelVisible(event.detail.visible)}
+			on:save-layout={state.saveLayout}
+			on:reset-layout={state.resetLayout}
 		/>
 	{/snippet}
 	{#if props.header}

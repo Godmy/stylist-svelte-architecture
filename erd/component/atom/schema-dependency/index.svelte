@@ -19,7 +19,10 @@
 	// distinct strands even where many of them bunch together.
 	const bend = $derived(Math.max(40, Math.abs(x2 - x1) * 0.42));
 	const direction = $derived(x2 >= x1 ? 1 : -1);
-	const path = $derived(pathData ?? `M ${x1} ${y1} C ${x1 + direction * bend} ${y1}, ${x2 - direction * bend} ${y2}, ${x2} ${y2}`);
+	const path = $derived(
+		pathData ??
+			`M ${x1} ${y1} C ${x1 + direction * bend} ${y1}, ${x2 - direction * bend} ${y2}, ${x2} ${y2}`
+	);
 </script>
 
 <g
@@ -63,7 +66,9 @@
 		pointer-events: stroke;
 		cursor: pointer;
 	}
-	.schema-dependency__line { pointer-events: none; }
+	.schema-dependency__line {
+		pointer-events: none;
+	}
 	.schema-dependency__line {
 		stroke: var(--color-text-tertiary, #6c7f99);
 		stroke-width: 1.3;

@@ -76,20 +76,22 @@ afterEach(() => {
 	}
 });
 test('leading reference cluster has its own left column, including after changing the reference group', async () => {
-	const view = render(View, {...props, leadingCluster:'beta', clusterAspectRatio:0.85});
+	const view = render(View, { ...props, leadingCluster: 'beta', clusterAspectRatio: 0.85 });
 	const assertLeading = (ids: string[]) => {
 		const group = props.tableGroups[ids[0] as keyof typeof props.tableGroups];
 		const panels = [...view.container.querySelectorAll<HTMLElement>('.schema-view__cluster-panel')];
-		const root = panels.find(panel=>panel.querySelector('button')?.textContent?.trim().startsWith(group))!;
-		const rootRight = Number.parseFloat(root.style.left)+Number.parseFloat(root.style.width);
-		for (const panel of panels.filter(panel=>panel!==root)) {
+		const root = panels.find((panel) =>
+			panel.querySelector('button')?.textContent?.trim().startsWith(group)
+		)!;
+		const rootRight = Number.parseFloat(root.style.left) + Number.parseFloat(root.style.width);
+		for (const panel of panels.filter((panel) => panel !== root)) {
 			expect(Number.parseFloat(panel.style.left)).toBeGreaterThan(rootRight);
 		}
 	};
 	assertLeading(['c']);
-	await view.rerender({...props,leadingCluster:'gamma',clusterAspectRatio:0.85});
-	assertLeading(['d','e']);
-	await view.rerender({...props,leadingCluster:'missing',clusterAspectRatio:0.85});
+	await view.rerender({ ...props, leadingCluster: 'gamma', clusterAspectRatio: 0.85 });
+	assertLeading(['d', 'e']);
+	await view.rerender({ ...props, leadingCluster: 'missing', clusterAspectRatio: 0.85 });
 	expect(view.container.querySelectorAll('[data-table-id]').length).toBe(document.tables.length);
 });
 
@@ -203,14 +205,29 @@ test('table and cluster drag remain separate from viewport panning', async () =>
 });
 
 test('hovering one relation isolates it and its endpoints, then restores a pinned table', async () => {
-	const view=render(View,props);
-	const table=view.container.querySelector<HTMLElement>('[data-table-id="a"]')!;
-	await fireEvent.pointerDown(table,{button:0,buttons:1,clientX:100,clientY:100,pointerId:1});
-	await fireEvent.pointerUp(table,{button:0,buttons:0,clientX:100,clientY:100,pointerId:1});
+	const view = render(View, props);
+	const table = view.container.querySelector<HTMLElement>('[data-table-id="a"]')!;
+	await fireEvent.pointerDown(table, {
+		button: 0,
+		buttons: 1,
+		clientX: 100,
+		clientY: 100,
+		pointerId: 1
+	});
+	await fireEvent.pointerUp(table, {
+		button: 0,
+		buttons: 0,
+		clientX: 100,
+		clientY: 100,
+		pointerId: 1
+	});
 	await fireEvent.pointerLeave(table);
-	const active=()=>[...view.container.querySelectorAll<HTMLElement>('.schema-dependency--active')].map(node=>node.dataset.dependencyId);
+	const active = () =>
+		[...view.container.querySelectorAll<HTMLElement>('.schema-dependency--active')].map(
+			(node) => node.dataset.dependencyId
+		);
 	expect(active()).toEqual(['ab']);
-	const edge=view.container.querySelector('[data-dependency-id="bc"]')!;
+	const edge = view.container.querySelector('[data-dependency-id="bc"]')!;
 	await fireEvent.pointerEnter(edge);
 	expect(active()).toEqual(['bc']);
 	expect(view.container.querySelectorAll('.schema-dependency--dimmed')).toHaveLength(2);
