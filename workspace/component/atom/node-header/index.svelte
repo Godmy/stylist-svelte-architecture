@@ -8,7 +8,7 @@
 
 	let props: RecipeNodeHeader = $props();
 	const state = createNodeHeaderState(() => props);
-	const t = useMessage('node-header', WORKSPACE_NODE_HEADER_MESSAGE);
+	const t = useMessage(WORKSPACE_NODE_HEADER_MESSAGE);
 </script>
 
 <div

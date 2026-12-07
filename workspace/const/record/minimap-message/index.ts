@@ -1,15 +1,26 @@
+import type { MessageCatalog } from '$stylist/localization/type/object/message-catalog';
+
 /** Messages of Minimap. */
 export const WORKSPACE_MINIMAP_MESSAGE = {
-	en: {
-		label: 'Mini map navigation',
-		zoomIn: 'Zoom in',
-		zoomOut: 'Zoom out',
-		fit: 'Zoom to fit'
+	id: 'workspace/component/organism/minimap',
+	role: {
+		label: 'aria-label',
+		zoomIn: 'aria-label',
+		zoomOut: 'aria-label',
+		fit: 'aria-label'
 	},
-	ru: {
-		label: 'Навигация по мини-карте',
-		zoomIn: 'Увеличить',
-		zoomOut: 'Уменьшить',
-		fit: 'Вписать'
+	text: {
+		en: {
+			label: 'Mini map navigation',
+			zoomIn: 'Zoom in',
+			zoomOut: 'Zoom out',
+			fit: 'Zoom to fit'
+		},
+		ru: {
+			label: 'Навигация по мини-карте',
+			zoomIn: 'Увеличить',
+			zoomOut: 'Уменьшить',
+			fit: 'Вписать'
+		}
 	}
-} as const;
+} as const satisfies MessageCatalog;

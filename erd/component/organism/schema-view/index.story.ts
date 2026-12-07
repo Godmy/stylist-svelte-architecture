@@ -1,5 +1,5 @@
 import SchemaView from '$stylist/erd/component/organism/schema-view/index.svelte';
-import type { RecipeErdSchemaView } from '$stylist/erd/interface/recipe/erd-schema-view';
+import type { RecipeSchemaView } from '$stylist/erd/interface/recipe/schema-view';
 import type { ContractStory } from '$stylist/html/interface/contract/story';
 import { DEFAULT_SCHEMA_TEXT } from '$stylist/erd/const/value/schema-text';
 import { schemaTextToDocument } from '$stylist/erd/function/transform/schema-text-to-document';
@@ -7,7 +7,8 @@ import { schemaTextToDocument } from '$stylist/erd/function/transform/schema-tex
 export default {
 	component: SchemaView,
 	title: 'Schema View',
-	description: 'Scrollable ERD canvas with tables and dependency lines.',
+	description:
+		'Drag empty space to pan; hold the left mouse button and turn the wheel to zoom. Hover a cluster or table to highlight its relations.',
 	args: {
 		document: schemaTextToDocument(DEFAULT_SCHEMA_TEXT).document,
 		zoom: 1,
@@ -25,7 +26,8 @@ export default {
 		activeTableId: { type: 'select', options: ['user', 'profile'] }
 	},
 	presets: {
+		'Cluster navigation': { layout: 'clusters', highlightRelations: false, activeTableId: '' },
 		'Profile active': { activeTableId: 'profile' },
 		'Without relations': { showRelations: false }
 	}
-} satisfies ContractStory<RecipeErdSchemaView>;
+} satisfies ContractStory<RecipeSchemaView>;

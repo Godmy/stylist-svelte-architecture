@@ -56,7 +56,13 @@
 		onchange={state.handleFileImport}
 	/>
 
-	{#if !props.onToolbar}{@render header()}{/if}
+	{#if !props.onToolbar}
+		{#if props.header}
+			{@render props.header(header)}
+		{:else}
+			{@render header()}
+		{/if}
+	{/if}
 
 	<div class={`schema__workspace ${state.textPanelVisible ? '' : 'schema__workspace--full'}`}>
 		<div class="schema__view">
@@ -64,12 +70,18 @@
 				bind:this={state.schemaView}
 				document={state.parseResult.document}
 				zoom={state.currentZoom}
+				onZoomChange={state.setZoom}
 				showRelations={state.relationsVisible}
 				highlightRelations={state.relationHighlight}
 				layout={state.currentLayout}
 				clusterAspectRatio={props.clusterAspectRatio}
+				tableGroups={props.tableGroups}
+				leadingCluster={props.leadingCluster}
+				gravity={props.gravity}
 				draggable={props.draggable ?? true}
 				persistLayout={props.persistLayout ?? false}
+				onTableOpen={props.onTableOpen}
+				focusTableName={props.focusTableName}
 			/>
 		</div>
 

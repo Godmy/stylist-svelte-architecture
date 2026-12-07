@@ -30,7 +30,7 @@
 		...restProps
 	}: WorkspacePaletteProps = $props();
 
-	const t = useMessage('workspace-palette', WORKSPACE_WORKSPACE_PALETTE_MESSAGE);
+	const t = useMessage(WORKSPACE_WORKSPACE_PALETTE_MESSAGE);
 
 	const state = createWorkspacePaletteState(() => ({
 		items,

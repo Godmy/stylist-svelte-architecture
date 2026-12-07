@@ -106,7 +106,7 @@
 		persistLayout = false
 	}: RecipeSchemaTool = $props();
 
-	const t = useMessage('schema-tool', ERD_SCHEMA_TOOL_MESSAGE);
+	const t = useMessage(ERD_SCHEMA_TOOL_MESSAGE);
 </script>
 
 <nav class="schema-tool" aria-label={t('label')}>

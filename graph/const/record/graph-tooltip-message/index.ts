@@ -1,21 +1,31 @@
+import type { MessageCatalog } from '$stylist/localization/type/object/message-catalog';
+
 /** Messages of GraphTooltip. */
 export const GRAPH_GRAPH_TOOLTIP_MESSAGE = {
-	en: {
-		deps: {
-			one: '{count} dependency',
-			other: '{count} deps'
-		},
-		more: '+{count} more',
-		none: 'no dependencies'
+	id: 'graph/component/atom/graph-tooltip',
+	role: {
+		deps: 'status',
+		more: 'action',
+		none: 'value'
 	},
-	ru: {
-		deps: {
-			one: '{count} зависимость',
-			few: '{count} зависимости',
-			many: '{count} зависимостей',
-			other: '{count} зависимости'
+	text: {
+		en: {
+			deps: {
+				one: '{count} dependency',
+				other: '{count} deps'
+			},
+			more: '+{count} more',
+			none: 'no dependencies'
 		},
-		more: 'ещё {count}',
-		none: 'нет зависимостей'
+		ru: {
+			deps: {
+				one: '{count} зависимость',
+				few: '{count} зависимости',
+				many: '{count} зависимостей',
+				other: '{count} зависимости'
+			},
+			more: 'ещё {count}',
+			none: 'нет зависимостей'
+		}
 	}
-} as const;
+} as const satisfies MessageCatalog;

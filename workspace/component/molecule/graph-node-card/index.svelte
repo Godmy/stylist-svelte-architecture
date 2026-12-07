@@ -10,7 +10,7 @@
 
 	let props: RecipeGraphNodeCard & HTMLAttributes<HTMLDivElement> = $props();
 	const state = createGraphNodeCardState(() => props);
-	const t = useMessage('graph-node-card', WORKSPACE_GRAPH_NODE_CARD_MESSAGE);
+	const t = useMessage(WORKSPACE_GRAPH_NODE_CARD_MESSAGE);
 </script>
 
 <div class={state.containerClass} {...state.restProps}>
@@ -43,7 +43,7 @@
 
 			{#if props.node.fields && props.node.fields.length > 0}
 				<div class={state.fieldsListClass}>
-					{#each props.node.fields as field}
+					{#each props.node.fields as field, fieldIndex (fieldIndex)}
 						<div
 							class={state.fieldItemClass}
 							onclick={() => state.handleFieldClick(field)}

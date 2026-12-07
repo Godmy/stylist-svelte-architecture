@@ -1,2 +1,10 @@
-import type { SlotErdText } from '$stylist/erd/interface/slot/erd-text';
-export interface RecipeSchemaText extends SlotErdText {}
+import type { ComputeIntersectAll } from '$stylist/theme/type/compute/intersect-all';
+
+export interface RecipeSchemaText extends ComputeIntersectAll<
+	[
+		{
+			value?: string;
+			placeholder?: string;
+		}
+	]
+> {}

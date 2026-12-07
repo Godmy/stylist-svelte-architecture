@@ -1,10 +1,11 @@
 <script lang="ts">
 	import SchemaDependency from '$stylist/erd/component/atom/schema-dependency/index.svelte';
 	import SchemaTable from '$stylist/erd/component/molecule/schema-table/index.svelte';
-	import type { RecipeErdSchemaView } from '$stylist/erd/interface/recipe/erd-schema-view';
+	import SchemaGravity from '$stylist/erd/component/molecule/schema-gravity/index.svelte';
+	import type { RecipeSchemaView } from '$stylist/erd/interface/recipe/schema-view';
 	import createSchemaViewState from '$stylist/erd/component/organism/schema-view/state.svelte';
 
-	let props: RecipeErdSchemaView = $props();
+	let props: RecipeSchemaView = $props();
 
 	// `props` itself is a stable reactive proxy -- handing the reference to
 	// the factory doesn't need to re-run when a prop changes, only the
@@ -20,45 +21,74 @@
 	export function resetLayout(): void {
 		state.resetLayout();
 	}
-
-	let canvasElement: HTMLDivElement | undefined;
 </script>
 
-<svelte:window
-	onclick={(event) => {
-		// Clicking empty canvas space clears a pinned focus -- kept as a
-		// window-level listener (rather than an onclick + role="button" on
-		// the canvas div) because the canvas isn't semantically a control:
-		// it's the whole diagram surface, and giving a giant background
-		// element a button role/tabindex would be worse for a11y than
-		// better, not just a lint workaround.
-		if (canvasElement && event.target === canvasElement) {
-			state.clearFocus();
-		}
-	}}
-/>
-
-<section class={`schema-view ${state.compact ? 'schema-view--compact' : ''}`}>
+<section
+	bind:this={state.viewport}
+	class={`schema-view ${state.compact ? 'schema-view--compact' : ''}`}
+	class:schema-view--panning={state.panning}
+	{@attach state.attachNavigation}
+>
+	<div class="schema-view__gravity-dock">
+		<SchemaGravity
+			radius={state.gravityRadius}
+			strength={state.gravityStrength}
+			zones={state.gravityZones}
+			selectedId={state.selectedGravityZoneId}
+			onRadiusChange={state.setGravityRadius}
+			onStrengthChange={state.setGravityStrength}
+			onAdd={state.addGravityZone}
+			onSelect={state.selectGravityZone}
+			onUpdate={state.updateGravityZone}
+			onRemove={state.removeGravityZone}
+			onToggle={state.setGravityEditing}
+			onReset={state.resetGravity}
+		/>
+	</div>
 	<div
 		class="schema-view__scaled-space"
 		style={`width:${state.scaledCanvasSize.width}px; height:${state.scaledCanvasSize.height}px;`}
 	>
 		<div
-			bind:this={canvasElement}
 			class="schema-view__canvas"
-			style={`width:${state.canvasSize.width}px; height:${state.canvasSize.height}px; transform: scale(${state.zoom});`}
+			style={`left:${state.focusPadding.x}px; top:${state.focusPadding.y}px; width:${state.canvasSize.width}px; height:${state.canvasSize.height}px; transform: scale(${state.zoom});`}
 		>
+			{#if state.gravityEditing}
+				<div class="schema-view__gravity-layer">
+					{#each state.gravityZones as zone, i (zone.id)}
+						<div
+							class="schema-view__gravity-zone"
+							class:schema-view__gravity-zone--selected={zone.id === state.selectedGravityZoneId}
+							style={`left:${zone.x - zone.radius}px;top:${zone.y - zone.radius}px;width:${zone.radius * 2}px;height:${zone.radius * 2}px`}
+							data-gravity-zone={zone.id}
+						>
+							<button
+								type="button"
+								aria-label={`Move gravity zone ${i + 1}`}
+								onclick={() => state.selectGravityZone(zone.id)}
+								onpointerdown={(event) => state.startGravityDrag(event, zone.id)}
+								onpointermove={(event) => state.moveGravityDrag(event, zone.id)}
+								onpointerup={(event) => state.stopGravityDrag(event, zone.id)}
+								onpointercancel={(event) => state.stopGravityDrag(event, zone.id)}>{i + 1}</button
+							>
+						</div>
+					{/each}
+				</div>
+			{/if}
 			{#if state.clusterPanels.length > 0}
 				<div class="schema-view__cluster-layer">
 					{#each state.clusterPanels as panel (panel.domain)}
 						<div
 							class="schema-view__cluster-panel"
+							class:schema-view__cluster-panel--hovered={state.hoveredClusterDomain ===
+								panel.domain}
 							style={`left:${panel.x}px; top:${panel.y}px; width:${panel.width}px; height:${panel.height}px; --cluster-color:${panel.color};`}
 						>
 							<button
 								type="button"
 								class={`schema-view__cluster-label ${state.draggable ? 'schema-view__cluster-label--draggable' : ''} ${state.draggedClusterDomain === panel.domain ? 'schema-view__cluster-label--dragging' : ''}`}
 								aria-label={`Drag the ${panel.label} domain`}
+								style={`font-size:${Math.min(20, 12 / state.zoom, (panel.width - 36) / (panel.label.length * 0.7))}px`}
 								onpointerdown={(event) => state.startClusterDrag(event, panel.domain)}
 								onpointermove={(event) => state.moveClusterDrag(event, panel.domain)}
 								onpointerup={(event) => state.stopClusterDrag(event, panel.domain)}
@@ -81,7 +111,7 @@
 					{#each state.document.dependencies as dependency (dependency.id)}
 						{@const points = state.getDependencyPoints(dependency)}
 						{@const focused = state.isDependencyFocused(dependency)}
-						{@const dimmed = state.focusTableId !== null && !focused}
+						{@const dimmed = state.hasFocus && !focused}
 						{#if points}
 							<SchemaDependency
 								{dependency}
@@ -89,7 +119,9 @@
 								y1={points.y1}
 								x2={points.x2}
 								y2={points.y2}
+								pathData={points.pathData}
 								active={!dimmed && (state.highlightRelations || focused)}
+								onHover={(hovered) => state.setHoveredDependency(dependency.id, hovered)}
 								{dimmed}
 							/>
 						{/if}
@@ -102,10 +134,27 @@
 				{#if position}
 					<div
 						class={`schema-view__table ${state.draggable ? 'schema-view__table--draggable' : ''} ${state.draggedTableId === table.id ? 'schema-view__table--dragging' : ''}`}
+						data-table-id={table.id}
 						style={`left:${position.x}px; top:${position.y}px;`}
 						role="group"
 						aria-roledescription={state.draggable ? 'draggable table' : 'table'}
 						aria-label={`Table ${table.name}`}
+						ondblclick={(event) => {
+							// Dragging captures the pointer on this wrapper, so the
+							// double-click target may be the wrapper rather than its header.
+							const header = event.currentTarget
+								.querySelector('.schema-table-header')
+								?.getBoundingClientRect();
+							if (
+								header &&
+								event.clientX >= header.left &&
+								event.clientX <= header.right &&
+								event.clientY >= header.top &&
+								event.clientY <= header.bottom
+							) {
+								props.onTableOpen?.(table);
+							}
+						}}
 						onpointerdown={(event) => state.startTableDrag(event, table.id)}
 						onpointermove={(event) => state.moveTable(event, table.id)}
 						onpointerup={(event) => state.stopTableDrag(event, table.id)}
@@ -115,9 +164,9 @@
 					>
 						<SchemaTable
 							{table}
-							active={state.activeTableId === table.id || state.focusTableId === table.id}
-							dimmed={state.focusTableId !== null &&
-								state.focusTableId !== table.id &&
+							active={state.activeTableId === table.id || state.focusTableIds.has(table.id)}
+							dimmed={state.hasFocus &&
+								!state.focusTableIds.has(table.id) &&
 								!state.focusNeighborIds.has(table.id)}
 							relatedFieldIds={state.highlightRelations ? state.relatedFieldIds : []}
 						/>
@@ -129,6 +178,59 @@
 </section>
 
 <style>
+	.schema-view__gravity-dock {
+		position: sticky;
+		left: 0;
+		top: 0;
+		height: 0;
+		width: 100%;
+		z-index: 20;
+		pointer-events: none;
+	}
+	.schema-view__gravity-layer {
+		position: absolute;
+		inset: 0;
+		pointer-events: none;
+		z-index: 5;
+	}
+	.schema-view__gravity-zone {
+		position: absolute;
+		border: 1px dashed #dda45280;
+		border-radius: 50%;
+		background: #dda45208;
+		pointer-events: none;
+	}
+	.schema-view__gravity-zone--selected {
+		border-color: #e3ab54;
+		background: #dda45210;
+	}
+	.schema-view__gravity-zone button {
+		position: absolute;
+		left: 50%;
+		top: 50%;
+		transform: translate(-50%, -50%);
+		width: 32px;
+		height: 32px;
+		border: 1px solid #e3ab54;
+		border-radius: 50%;
+		background: #65431f;
+		color: #fff;
+		pointer-events: auto;
+		cursor: move;
+		touch-action: none;
+	}
+	.schema-view {
+		cursor: grab;
+	}
+	.schema-view--panning,
+	.schema-view--panning :global(*) {
+		cursor: grabbing !important;
+		user-select: none;
+	}
+	.schema-view__cluster-panel--hovered {
+		border-color: var(--cluster-color);
+	}
+
 	.schema-view {
 		height: 100%;
 		min-height: 560px;
@@ -197,7 +299,8 @@
 		font-weight: 700;
 		letter-spacing: 0.03em;
 		text-transform: uppercase;
-		color: color-mix(in srgb, var(--cluster-color) 65%, #172033 35%);
+		white-space: nowrap;
+		color: color-mix(in srgb, var(--cluster-color) 65%, var(--color-text-primary, #e2e8f0) 35%);
 		background: color-mix(in srgb, var(--cluster-color) 16%, transparent);
 		pointer-events: auto;
 		user-select: none;

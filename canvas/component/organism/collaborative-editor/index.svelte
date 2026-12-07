@@ -9,7 +9,7 @@
 	let props: RecipeCollaborativeEditor = $props();
 
 	const state = createCollaborativeEditorState(() => props);
-	const t = useMessage('collaborative-editor', CANVAS_COLLABORATIVE_EDITOR_MESSAGE);
+	const t = useMessage(CANVAS_COLLABORATIVE_EDITOR_MESSAGE);
 
 	let editorRef: HTMLDivElement | undefined;
 
@@ -18,7 +18,7 @@
 	});
 </script>
 
-<div class={state.containerClasses} {...props}>
+<div class={state.containerClasses} {...state.restProps}>
 	{#if state.showToolbar}
 		<div class={state.toolbarClasses}>
 			<button
@@ -128,7 +128,7 @@
 					{t('collaborators', { count: state.users.length })}
 				</div>
 				<div class="c-collaborative-editor__user-entries">
-					{#each state.users as user}
+					{#each state.users as user (user.id)}
 						<div class={state.userListEntryClasses}>
 							{#if user.avatar}
 								<img

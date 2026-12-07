@@ -32,7 +32,7 @@ export function createSchemaState(getProps: () => RecipeSchema) {
 	let schemaView: { saveLayout: () => void; resetLayout: () => void } | undefined = $state();
 
 	let scienceDomainSource = $state<string>(SCIENCE_DOMAIN_SCHEMA_TEXT);
-	const tp = useMessage('schema-text', ERD_SCHEMA_TEXT_MESSAGE);
+	const tp = useMessage(ERD_SCHEMA_TEXT_MESSAGE);
 	// Parser messages in the provider locale; read at call time, so they follow locale changes.
 	const parseMessages = {
 		get noTables() {
@@ -123,6 +123,10 @@ export function createSchemaState(getProps: () => RecipeSchema) {
 		input.value = '';
 	}
 
+	function setZoom(value: number): void {
+		currentZoom = clampZoom(value);
+	}
+
 	function zoomIn(): void {
 		currentZoom = clampZoom(currentZoom + 0.1);
 	}
@@ -167,6 +171,7 @@ export function createSchemaState(getProps: () => RecipeSchema) {
 		set editSource(value: string) {
 			editSource = value;
 		},
+		setZoom,
 		get currentZoom() {
 			return currentZoom;
 		},

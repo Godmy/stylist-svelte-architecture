@@ -1,8 +1,12 @@
-import type { Point2D } from '$stylist/canvas/interface/slot/point-2d';
-
+/** Fields every object on a shared canvas carries; the full shape is `CanvasObject`. */
 export interface SlotCanvasObject {
-	[key: string]: any;
 	id: string;
-	type?: string;
-	points?: Point2D[];
+	color?: string;
+	/** Author of the object on a shared canvas. */
+	userId?: string;
+	/**
+	 * Pinned by the teacher: nobody can move, resize, erase or delete it, and
+	 * students cannot select it (pen strokes go on top of it).
+	 */
+	locked?: boolean;
 }

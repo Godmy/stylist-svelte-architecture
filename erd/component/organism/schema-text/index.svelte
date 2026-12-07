@@ -9,7 +9,7 @@
 		value = $bindable(DEFAULT_SCHEMA_TEXT),
 		placeholder = DEFAULT_SCHEMA_TEXT
 	}: RecipeSchemaText = $props();
-	const tp = useMessage('schema-text', ERD_SCHEMA_TEXT_MESSAGE);
+	const tp = useMessage(ERD_SCHEMA_TEXT_MESSAGE);
 	// Parser messages in the provider locale; read at call time, so they follow locale changes.
 	const parseMessages = {
 		get noTables() {

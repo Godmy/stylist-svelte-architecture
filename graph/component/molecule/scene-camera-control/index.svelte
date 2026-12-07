@@ -7,7 +7,7 @@
 
 	let props: RecipeSceneCameraControl = $props();
 	const state = createSceneCameraControlState(() => props);
-	const t = useMessage('scene-camera-control', GRAPH_SCENE_CAMERA_CONTROL_MESSAGE);
+	const t = useMessage(GRAPH_SCENE_CAMERA_CONTROL_MESSAGE);
 </script>
 
 <section

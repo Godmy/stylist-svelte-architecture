@@ -18,7 +18,7 @@
 		persistLayout = false
 	}: RecipeSchemaHeader = $props();
 
-	const t = useMessage('schema-header', ERD_SCHEMA_HEADER_MESSAGE);
+	const t = useMessage(ERD_SCHEMA_HEADER_MESSAGE);
 	const heading = $derived(title ?? t('title'));
 </script>
 

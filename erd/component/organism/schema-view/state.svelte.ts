@@ -1,8 +1,18 @@
+import { tick, untrack } from 'svelte';
+import type { SchemaGravityZone } from '$stylist/erd/type/object/schema-gravity-zone';
 import type { SchemaDependency as SchemaDependencyData } from '$stylist/erd/type/object/schema-dependency';
 import type { SchemaTablePosition } from '$stylist/erd/type/object/schema-table-position';
-import type { RecipeErdSchemaView } from '$stylist/erd/interface/recipe/erd-schema-view';
+import type { RecipeSchemaView } from '$stylist/erd/interface/recipe/schema-view';
+import type { SchemaDependencyRoute } from '$stylist/erd/type/object/schema-dependency-route';
+import { createSchemaDependencyRouteSteps } from '$stylist/erd/function/create/schema-dependency-route-steps';
+import { orderDomainsByConnectionStrength } from '$stylist/erd/function/transform/order-domains-by-connection';
+import { groupBy } from '$stylist/theme/function/script/collection/group-by';
+import { indexBy } from '$stylist/theme/function/script/collection/index-by';
+import { toMap } from '$stylist/theme/function/script/collection/to-map';
+import { toSet } from '$stylist/theme/function/script/collection/to-set';
+import { unique } from '$stylist/theme/function/script/collection/unique';
 
-export function createSchemaViewState(getProps: () => RecipeErdSchemaView) {
+export function createSchemaViewState(getProps: () => RecipeSchemaView) {
 	const props = $derived(getProps());
 	// A floor, not a target: keeps tiny documents from collapsing to near-zero
 	// canvas. Previously fixed at 4800x3200 regardless of content, which for a
@@ -23,7 +33,7 @@ export function createSchemaViewState(getProps: () => RecipeErdSchemaView) {
 	const canvasPadding = $derived(compact ? 120 : 480);
 	const tableHeaderHeight = $derived(compact ? 30 : 48);
 	const tableFieldHeight = $derived(compact ? 21 : 37);
-	const zoom = $derived(props.zoom ?? 1);
+	let zoom = $derived(props.zoom ?? 1);
 	const showRelations = $derived(props.showRelations ?? true);
 	const highlightRelations = $derived(props.highlightRelations ?? true);
 	const layout = $derived(props.layout ?? 'grid');
@@ -35,6 +45,58 @@ export function createSchemaViewState(getProps: () => RecipeErdSchemaView) {
 	const activeTableId = $derived(props.activeTableId ?? '');
 	const draggable = $derived(props.draggable ?? true);
 	const persistLayout = $derived(props.persistLayout ?? false);
+	let gravityRadius = $state(untrack(() => props.gravity?.radius ?? 112));
+	let gravityStrength = $state(untrack(() => props.gravity?.strength ?? 1));
+	let gravityZones = $state<SchemaGravityZone[]>(
+		untrack(() => (props.gravity?.zones ?? []).map((zone) => ({ ...zone })))
+	);
+	let selectedGravityZoneId = $state<string | null>(null);
+	let gravityEditing = $state(false);
+	let gravityLoadedKey = $state('');
+	let gravityDrag: { id: string; clientX: number; clientY: number; x: number; y: number } | null =
+		null;
+	const gravityStorageKey = $derived(`erd-gravity:${currentStorageKey()}`);
+	$effect(() => {
+		const key = gravityStorageKey;
+		if (gravityLoadedKey === key) return;
+		let saved: { radius?: number; strength?: number; zones?: SchemaGravityZone[] } | null = null;
+		try {
+			saved = JSON.parse(localStorage.getItem(key) ?? 'null');
+		} catch {
+			/* Storage is optional. */
+		}
+		untrack(() => {
+			gravityRadius = Number.isFinite(saved?.radius)
+				? Math.max(0, saved!.radius!)
+				: (props.gravity?.radius ?? 112);
+			gravityStrength = Number.isFinite(saved?.strength)
+				? Math.max(0, saved!.strength!)
+				: (props.gravity?.strength ?? 1);
+			gravityZones = Array.isArray(saved?.zones)
+				? saved.zones.filter(
+						(zone) =>
+							zone &&
+							typeof zone.id === 'string' &&
+							[zone.x, zone.y, zone.radius, zone.strength].every(Number.isFinite) &&
+							zone.radius > 0 &&
+							zone.strength >= 0
+					)
+				: (props.gravity?.zones ?? []).map((zone) => ({ ...zone }));
+			selectedGravityZoneId = gravityZones[0]?.id ?? null;
+			gravityLoadedKey = key;
+		});
+	});
+	$effect(() => {
+		if (gravityLoadedKey !== gravityStorageKey) return;
+		try {
+			localStorage.setItem(
+				gravityStorageKey,
+				JSON.stringify({ radius: gravityRadius, strength: gravityStrength, zones: gravityZones })
+			);
+		} catch {
+			/* In-memory controls remain usable in private mode. */
+		}
+	});
 
 	// Tiebreak only, not a placement rule: the "clusters" layout orders
 	// domains by actual cross-domain FK weight (see
@@ -85,6 +147,7 @@ export function createSchemaViewState(getProps: () => RecipeErdSchemaView) {
 	// still empty anyway. Avoids capturing a reactive prop's value into local
 	// $state at declaration time (state_referenced_locally).
 	let activeLayout = $state('');
+	let activeLeadingCluster = $state('');
 	let draggedTableId = $state<string | null>(null);
 	let dragStartClientX = $state(0);
 	let dragStartClientY = $state(0);
@@ -92,7 +155,70 @@ export function createSchemaViewState(getProps: () => RecipeErdSchemaView) {
 	let dragStartY = $state(0);
 	let pointerMoved = $state(false);
 	let hoveredTableId = $state<string | null>(null);
+	let hoveredDependencyId = $state<string | null>(null);
 	let pinnedTableId = $state<string | null>(null);
+	let hoveredClusterDomain = $state<string | null>(null);
+	let panning = $state(false);
+	let panPointerId: number | null = null;
+	let panClientX = 0,
+		panClientY = 0;
+	let panDistance = 0;
+	let suppressCanvasClick = false;
+	let anchoredZoom = false;
+	let zoomRevision = 0;
+	let viewport = $state<HTMLElement>();
+	let viewportSize = $state({ width: 0, height: 0 });
+	const focusTarget = $derived(
+		document.tables.find((table) => table.name === props.focusTableName)
+	);
+	// Slack on every side allows even a table at the origin to be centered.
+	const focusPadding = $derived({
+		x: focusTarget ? viewportSize.width / 2 : 0,
+		y: focusTarget ? viewportSize.height / 2 : 0
+	});
+	$effect(() => {
+		const element = viewport;
+		if (!element) return;
+		const measure = () => {
+			viewportSize = { width: element.clientWidth, height: element.clientHeight };
+		};
+		measure();
+		const observer = new ResizeObserver(measure);
+		observer.observe(element);
+		return () => observer.disconnect();
+	});
+	$effect(() => {
+		const tableId = focusTarget?.id;
+		if (tableId) pinnedTableId = tableId;
+	});
+	$effect(() => {
+		const tableId = focusTarget?.id;
+		const element = viewport;
+		// Recenter after layout, zoom or viewport changes, while allowing free panning and dragging.
+		void documentLayoutKey;
+		void zoom;
+		void viewportSize;
+		if (!tableId || !element || anchoredZoom) return;
+		let cancelled = false;
+		void tick().then(() => {
+			if (cancelled) return;
+			const target = Array.from(element.querySelectorAll<HTMLElement>('[data-table-id]')).find(
+				(node) => node.dataset.tableId === tableId
+			);
+			if (!target || !untrack(() => positionByTable.has(tableId))) return;
+			const card = target.getBoundingClientRect();
+			const frame = element.getBoundingClientRect();
+			element.scrollBy({
+				left:
+					card.left + card.width / 2 - frame.left - element.clientLeft - element.clientWidth / 2,
+				top: card.top + card.height / 2 - frame.top - element.clientTop - element.clientHeight / 2,
+				behavior: 'instant'
+			});
+		});
+		return () => {
+			cancelled = true;
+		};
+	});
 	let draggedClusterDomain = $state<string | null>(null);
 	let clusterDragStartClientX = $state(0);
 	let clusterDragStartClientY = $state(0);
@@ -100,28 +226,27 @@ export function createSchemaViewState(getProps: () => RecipeErdSchemaView) {
 	// just a snapshot read/written only by the three cluster-drag functions.
 	let clusterDragOrigin: Map<string, { x: number; y: number }> | null = null;
 
-	const positionByTable = $derived(
-		new Map(positions.map((position) => [position.tableId, position]))
-	);
+	const positionByTable = $derived(indexBy(positions, (position) => position.tableId));
 	const relatedFieldIds = $derived(createRelatedFieldIds(document.dependencies));
-	// Pinning (click) wins over hovering, so a user can move the mouse away
-	// to read a table's card without losing the highlight.
-	const focusTableId = $derived(pinnedTableId ?? hoveredTableId);
+	// Hover narrows the cluster highlight to one table; a pinned table returns on leaving.
+	const focusTableId = $derived(hoveredTableId ?? (hoveredClusterDomain ? null : pinnedTableId));
+	const focusTableIds = $derived.by(() => {
+		const edge = document.dependencies.find((dependency) => dependency.id === hoveredDependencyId);
+		if (edge) return toSet([edge.sourceTable, edge.targetTable]);
+		if (focusTableId) return toSet([focusTableId]);
+		return toSet(
+			clusterMembership.find((cluster) => cluster.domain === hoveredClusterDomain)?.tableIds ?? []
+		);
+	});
+	const hasFocus = $derived(focusTableIds.size > 0);
 	const focusNeighborIds = $derived.by(() => {
-		if (!focusTableId) {
-			return new Set<string>();
-		}
-
-		const neighbors = new Set<string>();
-		for (const dependency of document.dependencies) {
-			if (dependency.sourceTable === focusTableId) {
-				neighbors.add(dependency.targetTable);
-			} else if (dependency.targetTable === focusTableId) {
-				neighbors.add(dependency.sourceTable);
-			}
-		}
-
-		return neighbors;
+		if (hoveredDependencyId) return toSet<string>();
+		return toSet(
+			document.dependencies.flatMap((dependency) => [
+				...(focusTableIds.has(dependency.sourceTable) ? [dependency.targetTable] : []),
+				...(focusTableIds.has(dependency.targetTable) ? [dependency.sourceTable] : [])
+			])
+		);
 	});
 
 	// Domain grouping + connection-strength ordering, kept as its own
@@ -135,19 +260,41 @@ export function createSchemaViewState(getProps: () => RecipeErdSchemaView) {
 			return [] as { domain: string; indices: number[] }[];
 		}
 
-		const groups = new Map<string, number[]>();
-		document.tables.forEach((table, index) => {
-			const domain = getDomain(table.name);
-			const indices = groups.get(domain);
+		const groups = groupBy(document.tables.keys(), (index) =>
+			getDomain(document.tables[index].name)
+		);
 
-			if (indices) {
-				indices.push(index);
-			} else {
-				groups.set(domain, [index]);
+		for (const [domain, indices] of groups) {
+			const degree = (index: number) =>
+				document.dependencies.filter(
+					(edge) =>
+						edge.sourceTable === document.tables[index].id ||
+						edge.targetTable === document.tables[index].id
+				).length;
+			const remaining = [...indices].sort((a, b) => degree(b) - degree(a) || a - b);
+			const ordered: number[] = [];
+			while (remaining.length) {
+				const neighbors = (index: number) =>
+					document.dependencies.filter((edge) =>
+						ordered.some(
+							(placed) =>
+								(edge.sourceTable === document.tables[index].id &&
+									edge.targetTable === document.tables[placed].id) ||
+								(edge.targetTable === document.tables[index].id &&
+									edge.sourceTable === document.tables[placed].id)
+						)
+					).length;
+				remaining.sort((a, b) => neighbors(b) - neighbors(a) || degree(b) - degree(a) || a - b);
+				ordered.push(remaining.shift()!);
 			}
-		});
-
-		const orderedDomains = orderDomainsByConnectionStrength(groups);
+			groups.set(domain, ordered);
+		}
+		const orderedDomains = orderDomainsByConnectionStrength(
+			groups,
+			document.tables,
+			document.dependencies,
+			DOMAIN_ORDER
+		);
 		return orderedDomains.map((domain) => ({ domain, indices: groups.get(domain) as number[] }));
 	});
 
@@ -181,7 +328,7 @@ export function createSchemaViewState(getProps: () => RecipeErdSchemaView) {
 		}
 
 		const sidePadding = compact ? 14 : 20;
-		const topPadding = compact ? 30 : 40;
+		const topPadding = compact ? 40 : 54;
 		const panels: {
 			domain: string;
 			label: string;
@@ -222,17 +369,55 @@ export function createSchemaViewState(getProps: () => RecipeErdSchemaView) {
 		return panels;
 	});
 
+	// Routing a large schema takes seconds, so it runs in slices: the first slice runs at once
+	// (small schemas finish in it), the rest continues between frames. The previous routes stay
+	// on screen until the new ones are complete; a newer input cancels an unfinished run.
+	const ROUTE_SLICE_MS = 12;
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- replaced whole, never mutated
+	let dependencyRoutes = $state.raw(new Map<string, SchemaDependencyRoute>());
+	$effect(() => {
+		const steps = createSchemaDependencyRouteSteps(
+			$state.snapshot(document),
+			$state.snapshot(positions),
+			tableHeaderHeight,
+			tableFieldHeight,
+			compact ? 12 : 18,
+			clusterPanels.map((panel) => ({
+				tableId: `group:${panel.domain}`,
+				x: panel.x,
+				y: panel.y,
+				width: panel.width,
+				height: compact ? 30 : 44
+			})),
+			{ radius: gravityRadius, strength: gravityStrength, zones: $state.snapshot(gravityZones) }
+		);
+		let timer: ReturnType<typeof setTimeout> | undefined;
+		const run = () => {
+			const until = performance.now() + ROUTE_SLICE_MS;
+			for (;;) {
+				const step = steps.next();
+				if (step.done) {
+					dependencyRoutes = step.value;
+					return;
+				}
+				if (performance.now() >= until) break;
+			}
+			timer = setTimeout(run, 0);
+		};
+		untrack(run);
+		return () => clearTimeout(timer);
+	});
 	const canvasSize = $derived(createCanvasSize(positions));
 	const scaledCanvasSize = $derived({
-		width: Math.ceil(canvasSize.width * zoom),
-		height: Math.ceil(canvasSize.height * zoom)
+		width: Math.ceil(canvasSize.width * zoom + focusPadding.x * 2),
+		height: Math.ceil(canvasSize.height * zoom + focusPadding.y * 2)
 	});
 
 	$effect(() => {
 		const nextLayoutKey = document.tables
-			.map((table) => `${table.id}:${table.fields.length}`)
+			.map((table) => `${table.id}:${table.fields.length}:${getDomain(table.name)}`)
 			.join('|')
-			.concat(`:${layout}:${clusterAspectRatio ?? ''}`);
+			.concat(`:${layout}:${clusterAspectRatio ?? ''}:${props.leadingCluster ?? ''}`);
 
 		if (nextLayoutKey === documentLayoutKey) {
 			return;
@@ -247,17 +432,21 @@ export function createSchemaViewState(getProps: () => RecipeErdSchemaView) {
 
 		positions =
 			persisted ??
-			(layout === activeLayout && !clusterAspectRatio
+			(layout === activeLayout &&
+			!clusterAspectRatio &&
+			(props.leadingCluster ?? '') === activeLeadingCluster
 				? mergePositions()
 				: createPositions(document.tables.length));
 		documentLayoutKey = nextLayoutKey;
 		activeLayout = layout;
+		activeLeadingCluster = props.leadingCluster ?? '';
 		draggedTableId = null;
+		hoveredDependencyId = null;
 	});
 
 	function hashTableIds(): string {
 		const joined = document.tables
-			.map((table) => table.id)
+			.map((table) => `${table.id}:${getDomain(table.name)}`)
 			.slice()
 			.sort()
 			.join('|');
@@ -272,7 +461,8 @@ export function createSchemaViewState(getProps: () => RecipeErdSchemaView) {
 
 	function currentStorageKey(): string {
 		const grouping = clusterAspectRatio ? `:aspect-${clusterAspectRatio}` : '';
-		return `erd-layout:${layout}:${hashTableIds()}${grouping}`;
+		const leading = props.leadingCluster ? `:leading-${props.leadingCluster}` : '';
+		return `erd-layout:${layout}:${hashTableIds()}${grouping}${leading}`;
 	}
 
 	function loadPersistedPositions(): SchemaTablePosition[] | null {
@@ -287,7 +477,7 @@ export function createSchemaViewState(getProps: () => RecipeErdSchemaView) {
 			}
 
 			const stored = JSON.parse(raw) as SchemaTablePosition[];
-			const storedIds = new Set(stored.map((position) => position.tableId));
+			const storedIds = toSet(stored.map((position) => position.tableId));
 
 			if (storedIds.size !== document.tables.length) {
 				return null;
@@ -437,11 +627,20 @@ export function createSchemaViewState(getProps: () => RecipeErdSchemaView) {
 			}
 		}
 
-		const minX = Math.min(0, ...result.map((item) => item.x));
-		const minY = Math.min(0, ...result.map((item) => item.y));
+		// Right-to-left and self links may loop above a cluster header. Reserve
+		// enough canvas there so their legal detours are not clipped by the SVG.
+		const grouped = layout === 'clusters' || layout === 'star';
+		const paddingX = grouped ? 60 : 40,
+			paddingY = grouped ? 100 : 40;
+		const minX = Math.min(paddingX, ...result.map((item) => item.x));
+		const minY = Math.min(paddingY, ...result.map((item) => item.y));
 
-		if (minX < 0 || minY < 0) {
-			return result.map((item) => ({ ...item, x: item.x - minX + 40, y: item.y - minY + 40 }));
+		if (minX < paddingX || minY < paddingY) {
+			return result.map((item) => ({
+				...item,
+				x: item.x - minX + paddingX,
+				y: item.y - minY + paddingY
+			}));
 		}
 
 		return result;
@@ -556,131 +755,9 @@ export function createSchemaViewState(getProps: () => RecipeErdSchemaView) {
 	}
 
 	function getDomain(tableName: string): string {
+		if (props.tableGroups?.[tableName]) return props.tableGroups[tableName];
 		const separatorIndex = tableName.indexOf('_');
 		return separatorIndex === -1 ? tableName : tableName.slice(0, separatorIndex);
-	}
-
-	// A fixed narrative order (platform, identity, geo, ...) looks tidy but
-	// is blind to the actual graph: a domain like `finance` can end up
-	// wedged between two clusters it barely talks to (e.g. `content`),
-	// forcing its relation lines to sweep clear across the canvas past
-	// unrelated blocks -- which is exactly the "noise" grouping-by-name-only
-	// was supposed to fix. This builds a weighted adjacency graph from the
-	// real cross-domain FK counts, then greedily walks a nearest-neighbor
-	// chain through it (the classic weighted-TSP heuristic) so consecutive
-	// domains in the result are the ones actually referencing each other
-	// most. `DOMAIN_ORDER` only breaks ties (equal/zero weight).
-	function orderDomainsByConnectionStrength(groups: Map<string, number[]>): string[] {
-		const domains = Array.from(groups.keys());
-		const domainByTableId = new Map<string, string>();
-
-		for (const [domain, indices] of groups) {
-			for (const index of indices) {
-				domainByTableId.set(document.tables[index].id, domain);
-			}
-		}
-
-		const weights = new Map<string, Map<string, number>>();
-		for (const domain of domains) {
-			weights.set(domain, new Map());
-		}
-
-		for (const dependency of document.dependencies) {
-			const sourceDomain = domainByTableId.get(dependency.sourceTable);
-			const targetDomain = domainByTableId.get(dependency.targetTable);
-
-			if (!sourceDomain || !targetDomain || sourceDomain === targetDomain) {
-				continue;
-			}
-
-			const sourceRow = weights.get(sourceDomain)!;
-			const targetRow = weights.get(targetDomain)!;
-			sourceRow.set(targetDomain, (sourceRow.get(targetDomain) ?? 0) + 1);
-			targetRow.set(sourceDomain, (targetRow.get(sourceDomain) ?? 0) + 1);
-		}
-
-		const fallbackRank = new Map(
-			domains.map((domain, index) => {
-				const narrativeIndex = DOMAIN_ORDER.indexOf(domain);
-				return [
-					domain,
-					narrativeIndex === -1 ? DOMAIN_ORDER.length + index : narrativeIndex
-				] as const;
-			})
-		);
-
-		const totalWeight = (domain: string): number => {
-			let sum = 0;
-			for (const value of weights.get(domain)!.values()) {
-				sum += value;
-			}
-			return sum;
-		};
-
-		// Prefer higher `score`; break exact ties with the deterministic
-		// fallback rank so the result never depends on Map/Set iteration order.
-		const isBetter = (
-			candidate: string,
-			current: string | null,
-			score: (domain: string) => number
-		): boolean => {
-			if (current === null) {
-				return true;
-			}
-
-			const candidateScore = score(candidate);
-			const currentScore = score(current);
-
-			if (candidateScore !== currentScore) {
-				return candidateScore > currentScore;
-			}
-
-			return fallbackRank.get(candidate)! < fallbackRank.get(current)!;
-		};
-
-		const remaining = new Set(domains);
-		let start: string | null = null;
-		for (const domain of domains) {
-			if (isBetter(domain, start, totalWeight)) {
-				start = domain;
-			}
-		}
-
-		const chain: string[] = [start as string];
-		remaining.delete(start as string);
-
-		while (remaining.size > 0) {
-			const last = chain[chain.length - 1];
-			const lastWeights = weights.get(last)!;
-			const scoreAgainstLast = (domain: string) => lastWeights.get(domain) ?? 0;
-
-			let next: string | null = null;
-			for (const candidate of remaining) {
-				if (isBetter(candidate, next, scoreAgainstLast)) {
-					next = candidate;
-				}
-			}
-
-			// Nothing left is connected to the current chain end at all --
-			// jump to the still-unplaced domain with the strongest overall
-			// connections instead of landing wherever Set iteration happens to
-			// visit next, so disconnected pockets still group near whichever
-			// part of the diagram they actually relate to.
-			if (scoreAgainstLast(next as string) === 0) {
-				let bestOverall: string | null = null;
-				for (const candidate of remaining) {
-					if (isBetter(candidate, bestOverall, totalWeight)) {
-						bestOverall = candidate;
-					}
-				}
-				next = bestOverall;
-			}
-
-			chain.push(next as string);
-			remaining.delete(next as string);
-		}
-
-		return chain;
 	}
 
 	// Lays one domain's own tables out as a squarish sub-grid (bounded 2-4
@@ -690,11 +767,16 @@ export function createSchemaViewState(getProps: () => RecipeErdSchemaView) {
 	// into its final position.
 	function buildDomainGrid(
 		indices: readonly number[],
-		heights: readonly number[]
+		heights: readonly number[],
+		maxColumns = compact ? 4 : 3
 	): { width: number; height: number; positions: SchemaTablePosition[] } {
-		const innerGapX = compact ? 26 : 60;
-		const innerGapY = compact ? 26 : 50;
-		const columns = Math.min(4, Math.max(2, Math.ceil(Math.sqrt(indices.length))));
+		const innerGapX = compact ? 46 : 100;
+		const innerGapY = compact ? 42 : 76;
+		const columns = Math.min(
+			indices.length,
+			maxColumns,
+			Math.max(1, Math.ceil(Math.sqrt(indices.length)))
+		);
 		const rows = Math.max(1, Math.ceil(indices.length / columns));
 		const rowHeights = new Array(rows).fill(0);
 
@@ -737,10 +819,13 @@ export function createSchemaViewState(getProps: () => RecipeErdSchemaView) {
 		const clusterGapY = compact ? 110 : 220;
 		let clustersPerRow = compact ? 4 : 3;
 
-		const clusters = orderedDomainGroups.map(({ domain, indices }) => ({
+		const allClusters = orderedDomainGroups.map(({ domain, indices }) => ({
 			domain,
-			...buildDomainGrid(indices, heights)
+			...buildDomainGrid(indices, heights, domain === props.leadingCluster ? 2 : compact ? 4 : 3)
 		}));
+		const leading = allClusters.find((cluster) => cluster.domain === props.leadingCluster);
+		const clusters = allClusters.filter((cluster) => cluster !== leading);
+		const leadingWidth = leading ? leading.width + clusterGapX : 0;
 
 		// Compare actual domain sizes: table counts alone miss tall field lists.
 		// Keep the connection order while choosing the closest canvas proportions.
@@ -758,7 +843,11 @@ export function createSchemaViewState(getProps: () => RecipeErdSchemaView) {
 					height += Math.max(...row.map((cluster) => cluster.height));
 					if (start > 0) height += clusterGapY;
 				}
-				const score = Math.abs(Math.log(width / height / clusterAspectRatio));
+				const score = Math.abs(
+					Math.log(
+						(width + leadingWidth) / Math.max(height, leading?.height ?? 0) / clusterAspectRatio
+					)
+				);
 				if (score < bestScore) {
 					bestScore = score;
 					clustersPerRow = columns;
@@ -767,6 +856,11 @@ export function createSchemaViewState(getProps: () => RecipeErdSchemaView) {
 		}
 
 		const finalPositions: SchemaTablePosition[] = [];
+		if (leading) {
+			for (const position of leading.positions) {
+				finalPositions.push({ ...position, x: position.x + 60, y: position.y + 60 });
+			}
+		}
 		let cursorY = 60;
 		let rowIndex = 0;
 
@@ -779,7 +873,7 @@ export function createSchemaViewState(getProps: () => RecipeErdSchemaView) {
 			// connected in the chain but land on opposite sides of the canvas.
 			const rowClusters = rowIndex % 2 === 0 ? rowSlice : [...rowSlice].reverse();
 			const rowHeight = Math.max(...rowClusters.map((cluster) => cluster.height));
-			let cursorX = 60;
+			let cursorX = 60 + leadingWidth;
 
 			for (const cluster of rowClusters) {
 				for (const position of cluster.positions) {
@@ -858,7 +952,7 @@ export function createSchemaViewState(getProps: () => RecipeErdSchemaView) {
 
 	function mergePositions(): SchemaTablePosition[] {
 		const generatedPositions = createPositions(document.tables.length);
-		const previousPositions = new Map(positions.map((position) => [position.tableId, position]));
+		const previousPositions = indexBy(positions, (position) => position.tableId);
 
 		return generatedPositions.map((position) => {
 			const previousPosition = previousPositions.get(position.tableId);
@@ -899,49 +993,16 @@ export function createSchemaViewState(getProps: () => RecipeErdSchemaView) {
 	}
 
 	function createRelatedFieldIds(dependencies: readonly SchemaDependencyData[]): string[] {
-		return Array.from(
-			new Set(
-				dependencies.flatMap((dependency) => [
-					`${dependency.sourceTable}.${dependency.sourceField}`,
-					`${dependency.targetTable}.${dependency.targetField}`
-				])
-			)
+		return unique(
+			dependencies.flatMap((dependency) => [
+				`${dependency.sourceTable}.${dependency.sourceField}`,
+				`${dependency.targetTable}.${dependency.targetField}`
+			])
 		);
 	}
 
 	function getDependencyPoints(dependency: SchemaDependencyData) {
-		const source = positionByTable.get(dependency.sourceTable);
-		const target = positionByTable.get(dependency.targetTable);
-		const sourceTable = document.tables.find((table) => table.id === dependency.sourceTable);
-		const targetTable = document.tables.find((table) => table.id === dependency.targetTable);
-
-		if (!source || !target || !sourceTable || !targetTable) {
-			return null;
-		}
-
-		const sourceFieldIndex = Math.max(
-			0,
-			sourceTable.fields.findIndex(
-				(field) => field.id === `${dependency.sourceTable}.${dependency.sourceField}`
-			)
-		);
-		const targetFieldIndex = Math.max(
-			0,
-			targetTable.fields.findIndex(
-				(field) => field.id === `${dependency.targetTable}.${dependency.targetField}`
-			)
-		);
-		const sourceCenterX = source.x + source.width / 2;
-		const targetCenterX = target.x + target.width / 2;
-		const sourceX = sourceCenterX <= targetCenterX ? source.x + source.width : source.x;
-		const targetX = sourceCenterX <= targetCenterX ? target.x : target.x + target.width;
-
-		return {
-			x1: sourceX,
-			y1: source.y + tableHeaderHeight + sourceFieldIndex * tableFieldHeight + tableFieldHeight / 2,
-			x2: targetX,
-			y2: target.y + tableHeaderHeight + targetFieldIndex * tableFieldHeight + tableFieldHeight / 2
-		};
+		return dependencyRoutes.get(dependency.id) ?? null;
 	}
 
 	function startTableDrag(event: PointerEvent, tableId: string): void {
@@ -1027,7 +1088,7 @@ export function createSchemaViewState(getProps: () => RecipeErdSchemaView) {
 		draggedClusterDomain = domain;
 		clusterDragStartClientX = event.clientX;
 		clusterDragStartClientY = event.clientY;
-		clusterDragOrigin = new Map(
+		clusterDragOrigin = toMap(
 			panel.tableIds.map((tableId) => {
 				const position = positionByTable.get(tableId);
 				return [tableId, { x: position?.x ?? 0, y: position?.y ?? 0 }];
@@ -1078,6 +1139,7 @@ export function createSchemaViewState(getProps: () => RecipeErdSchemaView) {
 	}
 
 	function setHoveredTable(tableId: string | null): void {
+		if (tableId) hoveredDependencyId = null;
 		hoveredTableId = tableId;
 	}
 
@@ -1091,13 +1153,353 @@ export function createSchemaViewState(getProps: () => RecipeErdSchemaView) {
 	}
 
 	function isDependencyFocused(dependency: SchemaDependencyData): boolean {
-		return (
-			focusTableId !== null &&
-			(dependency.sourceTable === focusTableId || dependency.targetTable === focusTableId)
+		if (hoveredDependencyId) return dependency.id === hoveredDependencyId;
+		return focusTableIds.has(dependency.sourceTable) || focusTableIds.has(dependency.targetTable);
+	}
+	function setHoveredDependency(id: string, hovered: boolean): void {
+		if (hovered) {
+			if (panning || draggedTableId || draggedClusterDomain || gravityDrag) return;
+			hoveredDependencyId = id;
+			hoveredTableId = null;
+			hoveredClusterDomain = null;
+		} else if (hoveredDependencyId === id) hoveredDependencyId = null;
+	}
+
+	function updateHoveredCluster(event: PointerEvent | WheelEvent): void {
+		if (event.target instanceof Element && event.target.closest('.schema-dependency')) {
+			hoveredClusterDomain = null;
+			hoveredTableId = null;
+			return;
+		}
+		if (
+			event.target instanceof Element &&
+			event.target.closest('.schema-view__gravity-dock, .schema-view__gravity-zone')
+		) {
+			hoveredClusterDomain = null;
+			hoveredTableId = null;
+			return;
+		}
+		if (!viewport || panning || draggedTableId || draggedClusterDomain || gravityDrag) return;
+		const box = viewport.getBoundingClientRect();
+		const x =
+			(event.clientX - box.left - viewport.clientLeft + viewport.scrollLeft - focusPadding.x) /
+			zoom;
+		const y =
+			(event.clientY - box.top - viewport.clientTop + viewport.scrollTop - focusPadding.y) / zoom;
+		hoveredClusterDomain =
+			clusterPanels.find(
+				(panel) =>
+					x >= panel.x && x <= panel.x + panel.width && y >= panel.y && y <= panel.y + panel.height
+			)?.domain ?? null;
+	}
+
+	function setGravityRadius(value: number): void {
+		if (Number.isFinite(value)) gravityRadius = Math.max(0, Math.round(value));
+	}
+	function setGravityStrength(value: number): void {
+		if (Number.isFinite(value)) gravityStrength = Math.max(0, value);
+	}
+	function setGravityEditing(open: boolean): void {
+		gravityEditing = open;
+		if (open) {
+			hoveredTableId = null;
+			hoveredClusterDomain = null;
+		}
+	}
+	function selectGravityZone(id: string): void {
+		selectedGravityZoneId = id;
+	}
+	function addGravityZone(): void {
+		const canvas = viewport?.querySelector('.schema-view__canvas')?.getBoundingClientRect();
+		const frame = viewport?.getBoundingClientRect();
+		const zone = {
+			id: crypto.randomUUID(),
+			x: canvas && frame ? (frame.left + viewport!.clientWidth / 2 - canvas.left) / zoom : 300,
+			y: canvas && frame ? (frame.top + viewport!.clientHeight / 2 - canvas.top) / zoom : 300,
+			radius: 180,
+			strength: 2
+		};
+		gravityZones = [...gravityZones, zone];
+		selectedGravityZoneId = zone.id;
+	}
+	function updateGravityZone(
+		id: string,
+		patch: Partial<Pick<SchemaGravityZone, 'radius' | 'strength'>>
+	): void {
+		gravityZones = gravityZones.map((zone) =>
+			zone.id === id
+				? {
+						...zone,
+						radius: Number.isFinite(patch.radius) ? Math.max(8, patch.radius!) : zone.radius,
+						strength: Number.isFinite(patch.strength) ? Math.max(0, patch.strength!) : zone.strength
+					}
+				: zone
 		);
+	}
+	function removeGravityZone(id: string): void {
+		gravityZones = gravityZones.filter((zone) => zone.id !== id);
+		if (selectedGravityZoneId === id) selectedGravityZoneId = gravityZones[0]?.id ?? null;
+	}
+	function resetGravity(): void {
+		gravityRadius = props.gravity?.radius ?? 112;
+		gravityStrength = props.gravity?.strength ?? 1;
+		gravityZones = (props.gravity?.zones ?? []).map((zone) => ({ ...zone }));
+		selectedGravityZoneId = null;
+	}
+	function startGravityDrag(event: PointerEvent, id: string): void {
+		if (event.button !== 0) return;
+		const zone = gravityZones.find((zone) => zone.id === id);
+		if (!zone) return;
+		event.preventDefault();
+		event.stopPropagation();
+		selectedGravityZoneId = id;
+		hoveredTableId = null;
+		hoveredClusterDomain = null;
+		gravityDrag = { id, clientX: event.clientX, clientY: event.clientY, x: zone.x, y: zone.y };
+		(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+	}
+	function moveGravityDrag(event: PointerEvent, id: string): void {
+		if (!gravityDrag || gravityDrag.id !== id) return;
+		event.stopPropagation();
+		const x = Math.max(
+			0,
+			Math.min(canvasSize.width, gravityDrag.x + (event.clientX - gravityDrag.clientX) / zoom)
+		);
+		const y = Math.max(
+			0,
+			Math.min(canvasSize.height, gravityDrag.y + (event.clientY - gravityDrag.clientY) / zoom)
+		);
+		gravityZones = gravityZones.map((zone) => (zone.id === id ? { ...zone, x, y } : zone));
+	}
+	function stopGravityDrag(event: PointerEvent, id: string): void {
+		if (gravityDrag?.id !== id) return;
+		event.stopPropagation();
+		gravityDrag = null;
+		const element = event.currentTarget as HTMLElement;
+		if (element.hasPointerCapture(event.pointerId)) element.releasePointerCapture(event.pointerId);
+	}
+
+	function attachNavigation(element: HTMLElement): () => void {
+		let leftButtonHeld = false;
+		function stopPan(event?: PointerEvent) {
+			if (event && event.pointerId !== panPointerId) return;
+			const pointerId = panPointerId;
+			panPointerId = null;
+			panning = false;
+			if (pointerId !== null && element.hasPointerCapture(pointerId))
+				element.releasePointerCapture(pointerId);
+		}
+		function startPan(event: PointerEvent) {
+			if (event.button === 0 && (!event.pointerType || event.pointerType === 'mouse'))
+				leftButtonHeld = true;
+			if (
+				event.button !== 0 ||
+				(event.pointerType && event.pointerType !== 'mouse') ||
+				!(event.target instanceof Element) ||
+				event.target.closest(
+					'.schema-view__table, .schema-view__cluster-label, .schema-view__gravity-dock, .schema-view__gravity-zone'
+				)
+			)
+				return;
+			event.preventDefault();
+			panPointerId = event.pointerId;
+			panClientX = event.clientX;
+			panClientY = event.clientY;
+			panDistance = 0;
+			suppressCanvasClick = false;
+			panning = true;
+			hoveredDependencyId = null;
+			hoveredTableId = null;
+			hoveredClusterDomain = null;
+			element.setPointerCapture(event.pointerId);
+		}
+		function movePan(event: PointerEvent) {
+			if (panPointerId !== event.pointerId) {
+				updateHoveredCluster(event);
+				return;
+			}
+			if (!(event.buttons & 1)) {
+				leftButtonHeld = false;
+				stopPan(event);
+				return;
+			}
+			const dx = panClientX - event.clientX,
+				dy = panClientY - event.clientY;
+			panDistance += Math.abs(dx) + Math.abs(dy);
+			if (panDistance > 3) suppressCanvasClick = true;
+			element.scrollLeft += dx;
+			element.scrollTop += dy;
+			panClientX = event.clientX;
+			panClientY = event.clientY;
+		}
+		function leave() {
+			hoveredDependencyId = null;
+			hoveredClusterDomain = null;
+			hoveredTableId = null;
+		}
+		function click(event: MouseEvent) {
+			if (suppressCanvasClick) {
+				suppressCanvasClick = false;
+				return;
+			}
+			if (
+				event.target instanceof Element &&
+				!event.target.closest(
+					'.schema-view__table, .schema-view__cluster-label, .schema-view__gravity-dock, .schema-view__gravity-zone'
+				)
+			)
+				clearFocus();
+		}
+		function wheel(event: WheelEvent) {
+			if (event.target instanceof Element && event.target.closest('.schema-view__gravity-dock'))
+				return;
+			if (!(event.buttons & 1) && !leftButtonHeld) return;
+			event.preventDefault();
+			const delta =
+				event.deltaY *
+				(event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? element.clientHeight : 1);
+			const nextZoom = Math.max(
+				0.08,
+				Math.min(1.8, Number((zoom * Math.exp(-delta * 0.002)).toFixed(2)))
+			);
+			if (nextZoom === zoom) return;
+			const bounds = element.getBoundingClientRect();
+			const x = event.clientX - bounds.left - element.clientLeft,
+				y = event.clientY - bounds.top - element.clientTop;
+			const worldX = (element.scrollLeft + x - focusPadding.x) / zoom;
+			const worldY = (element.scrollTop + y - focusPadding.y) / zoom;
+			const revision = ++zoomRevision;
+			anchoredZoom = true;
+			suppressCanvasClick = true;
+			// A wheel gesture during a table/group drag keeps its next move continuous.
+			if (draggedTableId) {
+				const position = positionByTable.get(draggedTableId);
+				if (position) {
+					dragStartX = position.x;
+					dragStartY = position.y;
+				}
+				dragStartClientX = event.clientX;
+				dragStartClientY = event.clientY;
+				pointerMoved = true;
+			}
+			if (draggedClusterDomain && clusterDragOrigin) {
+				clusterDragStartClientX = event.clientX;
+				clusterDragStartClientY = event.clientY;
+				clusterDragOrigin = toMap(
+					positions
+						.filter((position) => clusterDragOrigin?.has(position.tableId))
+						.map((position) => [position.tableId, { x: position.x, y: position.y }])
+				);
+			}
+			if (gravityDrag) {
+				const zone = gravityZones.find((zone) => zone.id === gravityDrag!.id);
+				if (zone)
+					gravityDrag = {
+						...gravityDrag,
+						x: zone.x,
+						y: zone.y,
+						clientX: event.clientX,
+						clientY: event.clientY
+					};
+			}
+			zoom = nextZoom;
+			props.onZoomChange?.(nextZoom);
+			void tick().then(() => {
+				if (revision !== zoomRevision) return;
+				element.scrollLeft = worldX * zoom + focusPadding.x - x;
+				element.scrollTop = worldY * zoom + focusPadding.y - y;
+				anchoredZoom = false;
+				updateHoveredCluster(event);
+			});
+		}
+		element.addEventListener('pointerdown', startPan);
+		element.addEventListener('pointermove', movePan);
+		element.addEventListener('pointerup', stopPan);
+		element.addEventListener('pointercancel', stopPan);
+		element.addEventListener('lostpointercapture', stopPan);
+		element.addEventListener('pointerleave', leave);
+		element.addEventListener('click', click);
+		element.addEventListener('wheel', wheel, { passive: false });
+		window.addEventListener('blur', stopPanOnBlur);
+		window.addEventListener('pointerup', releaseButton);
+		window.addEventListener('pointercancel', releaseButton);
+		function releaseButton(event: PointerEvent) {
+			if (event.button === 0 || event.type === 'pointercancel') {
+				leftButtonHeld = false;
+				stopPan(event);
+			}
+		}
+		function stopPanOnBlur() {
+			leftButtonHeld = false;
+			stopPan();
+			leave();
+		}
+		return () => {
+			stopPan();
+			++zoomRevision;
+			element.removeEventListener('pointerdown', startPan);
+			element.removeEventListener('pointermove', movePan);
+			element.removeEventListener('pointerup', stopPan);
+			element.removeEventListener('pointercancel', stopPan);
+			element.removeEventListener('lostpointercapture', stopPan);
+			element.removeEventListener('pointerleave', leave);
+			element.removeEventListener('click', click);
+			element.removeEventListener('wheel', wheel);
+			window.removeEventListener('blur', stopPanOnBlur);
+			window.removeEventListener('pointerup', releaseButton);
+			window.removeEventListener('pointercancel', releaseButton);
+		};
 	}
 
 	return {
+		attachNavigation,
+		get panning() {
+			return panning;
+		},
+		get hasFocus() {
+			return hasFocus;
+		},
+		get focusTableIds() {
+			return focusTableIds;
+		},
+		get hoveredClusterDomain() {
+			return hoveredClusterDomain;
+		},
+		get gravityRadius() {
+			return gravityRadius;
+		},
+		get gravityStrength() {
+			return gravityStrength;
+		},
+		get gravityZones() {
+			return gravityZones;
+		},
+		get gravityEditing() {
+			return gravityEditing;
+		},
+		get selectedGravityZoneId() {
+			return selectedGravityZoneId;
+		},
+		setGravityRadius,
+		setGravityStrength,
+		setGravityEditing,
+		selectGravityZone,
+		addGravityZone,
+		updateGravityZone,
+		removeGravityZone,
+		resetGravity,
+		startGravityDrag,
+		moveGravityDrag,
+		stopGravityDrag,
+		get viewport() {
+			return viewport;
+		},
+		set viewport(value: HTMLElement | undefined) {
+			viewport = value;
+		},
+		get focusPadding() {
+			return focusPadding;
+		},
 		get document() {
 			return document;
 		},
@@ -1148,6 +1550,7 @@ export function createSchemaViewState(getProps: () => RecipeErdSchemaView) {
 		},
 		getDependencyPoints,
 		isDependencyFocused,
+		setHoveredDependency,
 		startTableDrag,
 		moveTable,
 		stopTableDrag,
