@@ -1,3 +1,4 @@
+import type { ComputeIntersectAll } from '$stylist/theme/type/compute/intersect-all';
 import type { SlotTheme } from '$stylist/theme/interface/slot/theme';
 
 /** An IDEF0 arrow (ICOM); its role on each activity comes from the activity's lists. */
@@ -25,12 +26,17 @@ export interface Idef0Activity {
  * boundary arrow from the left, top or bottom edge, or to the right edge. One activity
  * gives the A-0 context diagram.
  */
-export interface RecipeIdef0Decomposition extends SlotTheme {
-	arrows: Idef0Arrow[];
-	activities: Idef0Activity[];
-	title?: string;
-	/** Box size in SVG units. */
-	boxWidth?: number;
-	boxHeight?: number;
-	class?: string;
-}
+export interface RecipeIdef0Decomposition extends ComputeIntersectAll<
+	[
+		SlotTheme,
+		{
+			arrows: Idef0Arrow[];
+			activities: Idef0Activity[];
+			title?: string;
+			/** Box size in SVG units. */
+			boxWidth?: number;
+			boxHeight?: number;
+			class?: string;
+		}
+	]
+> {}
