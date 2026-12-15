@@ -1,6 +1,6 @@
 import { GraphScriptManager } from '$stylist/graph/class/manager/graph-script';
 import { Camera } from '$stylist/graph/class/manager/camera';
-import { ZWICKY_LAYOUT_SCALE } from '$stylist/graph/const/value/zwicky-layout-scale';
+import { ZWICKY_LAYOUT_SCALE } from '$stylist/graph/const/preset/zwicky-layout-scale';
 import type { ZwickyNode } from '$stylist/graph/interface/slot/zwicky-node';
 import type { GraphTheme } from '$stylist/graph/type/alias/graph-theme';
 import type { ZwickyScheme } from '$stylist/graph/interface/slot/zwicky-scheme';

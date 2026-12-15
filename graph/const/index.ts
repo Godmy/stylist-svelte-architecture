@@ -6,6 +6,7 @@ export {
 	SCENE_CAMERA_PRESET,
 	ZWICKY_CLUSTER_ORDER
 } from './array';
+export { ZWICKY_LAYOUT_SCALE } from './preset';
 export {
 	GRAPH_GRAPH_CLUSTER_FILTER_MESSAGE,
 	GRAPH_GRAPH_TOOLTIP_MESSAGE,
@@ -16,7 +17,4 @@ export {
 	ZWICKY_CLUSTER_COLOR,
 	ZWICKY_DOMAIN_COLOR
 } from './record';
-export {
-	INSTANCED_MAX_COUNT,
-	ZWICKY_LAYOUT_SCALE
-} from './value';
+export { INSTANCED_MAX_COUNT } from './value';

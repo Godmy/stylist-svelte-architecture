@@ -8,7 +8,7 @@ import type { SceneGraph } from '$stylist/graph/interface/slot/scene-graph';
 import type { SceneMolecule } from '$stylist/graph/interface/slot/scene-molecule';
 import type { GraphConnection } from '$stylist/graph/interface/slot/graph-connection';
 import type { GraphNode } from '$stylist/graph/interface/slot/graph-scene-node';
-import { ZWICKY_LAYOUT_SCALE } from '$stylist/graph/const/value/zwicky-layout-scale';
+import { ZWICKY_LAYOUT_SCALE } from '$stylist/graph/const/preset/zwicky-layout-scale';
 import type { ZwickyNode } from '$stylist/graph/interface/slot/zwicky-node';
 import { ZWICKY_CLUSTER_ORDER } from '$stylist/graph/const/array/zwicky-cluster-order';
 import { ZWICKY_CLUSTER_COLOR } from '$stylist/graph/const/record/zwicky-cluster-color';
