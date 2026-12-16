@@ -9,3 +9,4 @@ export type { RecipeSchemaHeader } from './schema-header';
 export type { RecipeSchemaText } from './schema-text';
 export type { RecipeSchemaTool } from './schema-tool';
 export type { RecipeSchemaView } from './schema-view';
+export type { RecipeStylistSchema } from './stylist-schema';

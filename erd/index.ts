@@ -9,7 +9,8 @@ export {
 	SchemaTableHeader,
 	SchemaText,
 	SchemaTool,
-	SchemaView
+	SchemaView,
+	StylistSchema
 } from './component';
 export {
 	DEFAULT_SCHEMA_TEXT,
@@ -53,5 +54,7 @@ export type {
 	RecipeSchemaText,
 	RecipeSchemaTool,
 	RecipeSchemaView,
-	SlotErdSettings
+	RecipeStylistSchema,
+	SlotErdSettings,
+	SlotStylistSchema
 } from './interface';

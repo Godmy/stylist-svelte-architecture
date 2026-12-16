@@ -9,6 +9,10 @@ export type {
 	RecipeSchemaHeader,
 	RecipeSchemaText,
 	RecipeSchemaTool,
-	RecipeSchemaView
+	RecipeSchemaView,
+	RecipeStylistSchema
 } from './recipe';
-export type { SlotErdSettings } from './slot';
+export type {
+	SlotErdSettings,
+	SlotStylistSchema
+} from './slot';

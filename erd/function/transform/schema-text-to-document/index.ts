@@ -63,7 +63,8 @@ export function schemaTextToDocument(
 		const referenceCandidate = referenceIndex >= 0 ? tokens[referenceIndex + 1] : undefined;
 		const reference = referenceCandidate?.includes('.') ? referenceCandidate : undefined;
 		const notes = tokens.filter(
-			(token, index) => index !== referenceIndex && index !== referenceIndex + 1
+			(token, index) =>
+				referenceIndex < 0 || (index !== referenceIndex && index !== referenceIndex + 1)
 		);
 
 		return {
