@@ -2,8 +2,8 @@ import type {
 	IdefActivity,
 	RecipeIdefDecomposition
 } from '$stylist/idef/interface/recipe/idef-decomposition';
-import { toMap } from '$stylist/theme/function/script/collection/to-map';
-import { toSet } from '$stylist/theme/function/script/collection/to-set';
+import { toMap } from '$stylist/theme/function/collection/to-map';
+import { toSet } from '$stylist/theme/function/collection/to-set';
 
 type Point = [number, number];
 type Side = 'left' | 'top' | 'right' | 'bottom';

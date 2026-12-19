@@ -6,11 +6,11 @@ import type { RecipeSchemaView } from '$stylist/erd/interface/recipe/schema-view
 import type { SchemaDependencyRoute } from '$stylist/erd/type/object/schema-dependency-route';
 import { createSchemaDependencyRouteSteps } from '$stylist/erd/function/create/schema-dependency-route-steps';
 import { orderDomainsByConnectionStrength } from '$stylist/erd/function/transform/order-domains-by-connection';
-import { groupBy } from '$stylist/theme/function/script/collection/group-by';
-import { indexBy } from '$stylist/theme/function/script/collection/index-by';
-import { toMap } from '$stylist/theme/function/script/collection/to-map';
-import { toSet } from '$stylist/theme/function/script/collection/to-set';
-import { unique } from '$stylist/theme/function/script/collection/unique';
+import { groupBy } from '$stylist/theme/function/collection/group-by';
+import { indexBy } from '$stylist/theme/function/collection/index-by';
+import { toMap } from '$stylist/theme/function/collection/to-map';
+import { toSet } from '$stylist/theme/function/collection/to-set';
+import { unique } from '$stylist/theme/function/collection/unique';
 
 export function createSchemaViewState(getProps: () => RecipeSchemaView) {
 	const props = $derived(getProps());

@@ -5,10 +5,10 @@ import type { RecipeZwickyScene } from '$stylist/graph/interface/recipe/zwicky-s
 import { GRAPH_ZWICKY_SCENE_MESSAGE } from '$stylist/graph/const/record/zwicky-scene-message';
 import { useMessage } from '$stylist/localization/function/hook/use-message';
 import type { ZwickyNode } from '$stylist/graph/interface/slot/zwicky-node';
-import { toMap } from '$stylist/theme/function/script/collection/to-map';
-import { toSet } from '$stylist/theme/function/script/collection/to-set';
-import { toggleInSet } from '$stylist/theme/function/script/collection/toggle-in-set';
-import { withMapEntry } from '$stylist/theme/function/script/collection/with-map-entry';
+import { toMap } from '$stylist/theme/function/collection/to-map';
+import { toSet } from '$stylist/theme/function/collection/to-set';
+import { toggleInSet } from '$stylist/theme/function/collection/toggle-in-set';
+import { withMapEntry } from '$stylist/theme/function/collection/with-map-entry';
 
 export function createZwickySceneState(getProps: () => RecipeZwickyScene) {
 	const props = $derived(getProps());

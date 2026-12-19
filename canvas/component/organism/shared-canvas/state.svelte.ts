@@ -19,8 +19,8 @@ import type { CanvasViewport } from '$stylist/canvas/type/object/canvas-viewport
 import type { CanvasView } from '$stylist/canvas/type/object/canvas-view';
 import type { CanvasResizeHandle } from '$stylist/canvas/type/alias/canvas-resize-handle';
 import type { TokenIconName } from '$stylist/svg/type/alias/icon-name';
-import { toSet } from '$stylist/theme/function/script/collection/to-set';
-import { unique } from '$stylist/theme/function/script/collection/unique';
+import { toSet } from '$stylist/theme/function/collection/to-set';
+import { unique } from '$stylist/theme/function/collection/unique';
 
 /**
  * Whiteboard state: objects with undo/redo, viewport, tools, selection,

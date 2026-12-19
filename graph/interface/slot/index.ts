@@ -7,7 +7,7 @@ export type { GraphJsonInput } from './graph-json-input';
 export type { SlotGraphNode } from './graph-node';
 export type { GraphPosition3D } from './graph-position-3d';
 export type { GraphNode } from './graph-scene-node';
-export type { ArchitectureScene } from './scene';
+export type { ArchitectureScene } from './scene-architecture';
 export type { SceneAtom } from './scene-atom';
 export type { SceneAtomGeometry } from './scene-atom-geometry';
 export type { SceneAtomMetadata } from './scene-atom-metadata';
