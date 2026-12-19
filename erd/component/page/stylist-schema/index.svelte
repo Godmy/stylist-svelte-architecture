@@ -1,4 +1,8 @@
 <script lang="ts">
+	import { ERD_STYLIST_SCHEMA_MESSAGE } from '$stylist/erd/const/record/stylist-schema-message';
+	import { useMessage } from '$stylist/localization/function/hook/use-message';
+	const t = useMessage(ERD_STYLIST_SCHEMA_MESSAGE);
+
 	import Schema from '$stylist/erd/component/organism/schema/index.svelte';
 	import type { RecipeStylistSchema } from '$stylist/erd/interface/recipe/stylist-schema';
 	import createStylistSchemaState from '$stylist/erd/component/page/stylist-schema/state.svelte';
@@ -10,7 +14,7 @@
 <section class="stylist-schema">
 	<header>
 		<h1>Stylist · ERD</h1>
-		<nav aria-label="Databases">
+		<nav aria-label={t('databases')}>
 			{#each state.databases as database (database.id)}
 				{#if state.remote}
 					<button
@@ -30,9 +34,9 @@
 				{/if}
 			{/each}
 		</nav>
-		<p>Database structure · Refresh to reload. Diagram edits stay in this view.</p>
-		{#if state.loading}<p role="status">Loading…</p>{/if}
-		{#if state.error}<p role="alert">Could not load the schema: {state.error}</p>{/if}
+		<p>{t('hint')}</p>
+		{#if state.loading}<p role="status">{t('loading')}</p>{/if}
+		{#if state.error}<p role="alert">{t('failed', { error: state.error })}</p>{/if}
 	</header>
 	<div class="stylist-schema__diagram">
 		{#key state.databaseId}
@@ -47,7 +51,7 @@
 					textPanelVisible={false}
 				/>
 			{:else if !state.loading && !state.error}
-				<p>No tables in this database.</p>
+				<p>{t('empty')}</p>
 			{/if}
 		{/key}
 	</div>

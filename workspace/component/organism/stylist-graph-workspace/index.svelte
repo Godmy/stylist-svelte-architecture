@@ -316,12 +316,12 @@
 							/>
 							<div class="graph-node__title-block">
 								<span class="graph-node__title">{node.title}</span>
-								<span class="graph-node__tag">{node.category}</span>
+								<span class="graph-node__tag">{state.t(node.category)}</span>
 							</div>
 						</div>
 						<p class="graph-node__summary">{node.summary}</p>
 						<div class="graph-node__meta">
-							<span>{node.details.length} details</span>
+							<span>{state.t('detailCount', { count: node.details.length })}</span>
 							<span>{node.width}×{node.height}</span>
 						</div>
 					</button>

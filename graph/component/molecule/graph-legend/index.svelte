@@ -1,4 +1,8 @@
 <script lang="ts">
+	import { GRAPH_GRAPH_LEGEND_MESSAGE } from '$stylist/graph/const/record/graph-legend-message';
+	import { useMessage } from '$stylist/localization/function/hook/use-message';
+	const t = useMessage(GRAPH_GRAPH_LEGEND_MESSAGE);
+
 	import GraphDot from '$stylist/graph/component/atom/graph-dot/index.svelte';
 	import type { RecipeGraphLegend } from '$stylist/graph/interface/recipe/graph-legend';
 	import createGraphLegendComponentState from '$stylist/graph/component/molecule/graph-legend/state.svelte';
@@ -9,7 +13,7 @@
 </script>
 
 <aside class="graph-legend">
-	<p class="graph-legend__title">{title ?? 'Domains'}</p>
+	<p class="graph-legend__title">{title ?? t('title')}</p>
 	<ul class="graph-legend__list">
 		{#each state.entries as { id: domain, label, color } (domain)}
 			<li>

@@ -1,52 +1,54 @@
+import { WORKSPACE_WORKSPACE_MESSAGE } from '$stylist/workspace/const/record/workspace-message';
+import { useMessage } from '$stylist/localization/function/hook/use-message';
 import { WORKSPACE_ICONS } from '$stylist/workspace/const/record/workspace-icons';
 import type { RecipeWorkspace } from '$stylist/workspace/interface/recipe/workspace';
 import type { RecipeWorkspaceCanvas } from '$stylist/workspace/interface/recipe/workspace-canvas';
 import type { SlotWorkspaceNode } from '$stylist/workspace/interface/slot/workspace-node';
 
-const DEFAULT_PALETTE_NODES: SlotWorkspaceNode[] = [
-	{
-		id: 'source',
-		type: 'source',
-		title: 'Source',
-		description: 'Data source node',
-		color: 'var(--color-success-500)',
-		category: 'source'
-	},
-	{
-		id: 'processor',
-		type: 'processor',
-		title: 'Processor',
-		description: 'Process data',
-		color: 'var(--color-secondary-500)',
-		category: 'processor'
-	},
-	{
-		id: 'output',
-		type: 'output',
-		title: 'Output',
-		description: 'Output node',
-		color: 'var(--color-warning-500)',
-		category: 'output'
-	},
-	{
-		id: 'gateway',
-		type: 'gateway',
-		title: 'Gateway',
-		description: 'Decision point',
-		color: 'var(--color-info-500)',
-		category: 'gateway'
-	},
-	{
-		id: 'custom',
-		type: 'custom',
-		title: 'Custom',
-		description: 'Custom node',
-		color: 'var(--color-primary-500)',
-		category: 'custom'
-	}
-];
-
 export function createWorkspaceState(getProps: () => RecipeWorkspace) {
+	const t = useMessage(WORKSPACE_WORKSPACE_MESSAGE);
+	const DEFAULT_PALETTE_NODES: SlotWorkspaceNode[] = $derived([
+		{
+			id: 'source',
+			type: 'source',
+			title: t('source'),
+			description: t('sourceDescription'),
+			color: 'var(--color-success-500)',
+			category: 'source'
+		},
+		{
+			id: 'processor',
+			type: 'processor',
+			title: t('processor'),
+			description: t('processorDescription'),
+			color: 'var(--color-secondary-500)',
+			category: 'processor'
+		},
+		{
+			id: 'output',
+			type: 'output',
+			title: t('output'),
+			description: t('outputDescription'),
+			color: 'var(--color-warning-500)',
+			category: 'output'
+		},
+		{
+			id: 'gateway',
+			type: 'gateway',
+			title: t('gateway'),
+			description: t('gatewayDescription'),
+			color: 'var(--color-info-500)',
+			category: 'gateway'
+		},
+		{
+			id: 'custom',
+			type: 'custom',
+			title: t('custom'),
+			description: t('customDescription'),
+			color: 'var(--color-primary-500)',
+			category: 'custom'
+		}
+	]);
 	const props = $derived(getProps());
 	// --- chrome / editor shell state (was: graph-editor) ---
 	let editorRef = $state<HTMLDivElement | null>(null);
@@ -373,13 +375,13 @@ export function createWorkspaceState(getProps: () => RecipeWorkspace) {
 		const position = toCanvasPosition(event.clientX, event.clientY);
 		props.onNodeAdd({
 			id: `node-${Date.now()}`,
-			title: 'Node',
+			title: t('node'),
 			type: 'custom',
 			x: Math.round(position.x),
 			y: Math.round(position.y),
 			color: 'var(--color-secondary-500)',
-			inputs: [{ id: 'in-1', name: 'in', direction: 'input', type: 'any', label: 'In' }],
-			outputs: [{ id: 'out-1', name: 'out', direction: 'output', type: 'any', label: 'Out' }],
+			inputs: [{ id: 'in-1', name: 'in', direction: 'input', type: 'any', label: t('in') }],
+			outputs: [{ id: 'out-1', name: 'out', direction: 'output', type: 'any', label: t('out') }],
 			properties: []
 		});
 		activeTool = 'select';
@@ -390,24 +392,24 @@ export function createWorkspaceState(getProps: () => RecipeWorkspace) {
 			id: 'tool-select',
 			type: 'button',
 			icon: WORKSPACE_ICONS.select,
-			label: 'Select',
-			tooltip: 'Select tool',
+			label: t('select'),
+			tooltip: t('selectTool'),
 			active: activeTool === 'select'
 		},
 		{
 			id: 'tool-pan',
 			type: 'button',
 			icon: WORKSPACE_ICONS.pan,
-			label: 'Pan',
-			tooltip: 'Pan tool',
+			label: t('pan'),
+			tooltip: t('panTool'),
 			active: activeTool === 'pan'
 		},
 		{
 			id: 'tool-add',
 			type: 'button',
 			icon: WORKSPACE_ICONS.add,
-			label: 'Add',
-			tooltip: 'Add node on canvas click',
+			label: t('add'),
+			tooltip: t('addOnClick'),
 			active: activeTool === 'add',
 			disabled: !props.allowAddNodes
 		},
@@ -416,21 +418,21 @@ export function createWorkspaceState(getProps: () => RecipeWorkspace) {
 			id: 'zoom-in',
 			type: 'button',
 			icon: WORKSPACE_ICONS.zoomIn,
-			label: 'Zoom In',
+			label: t('zoomIn'),
 			onclick: handleZoomIn
 		},
 		{
 			id: 'zoom-out',
 			type: 'button',
 			icon: WORKSPACE_ICONS.zoomOut,
-			label: 'Zoom Out',
+			label: t('zoomOut'),
 			onclick: handleZoomOut
 		},
 		{
 			id: 'zoom-fit',
 			type: 'button',
 			icon: WORKSPACE_ICONS.zoomFit,
-			label: 'Fit',
+			label: t('fit'),
 			onclick: handleZoomToFit
 		},
 		{ id: 'separator-2', type: 'separator' },
@@ -438,7 +440,7 @@ export function createWorkspaceState(getProps: () => RecipeWorkspace) {
 			id: 'toggle-grid',
 			type: 'button',
 			icon: WORKSPACE_ICONS.grid,
-			label: 'Grid',
+			label: t('grid'),
 			active: isGridVisible,
 			onclick: handleToggleGrid
 		},
@@ -447,21 +449,21 @@ export function createWorkspaceState(getProps: () => RecipeWorkspace) {
 			id: 'save',
 			type: 'button',
 			icon: WORKSPACE_ICONS.save,
-			label: 'Save',
+			label: t('save'),
 			onclick: handleSave
 		},
 		{
 			id: 'export',
 			type: 'button',
 			icon: WORKSPACE_ICONS.export,
-			label: 'Export',
+			label: t('export'),
 			onclick: props.onExport
 		},
 		{
 			id: 'import',
 			type: 'button',
 			icon: WORKSPACE_ICONS.import,
-			label: 'Import',
+			label: t('import'),
 			onclick: () => props.onImport?.(null)
 		},
 		{ id: 'separator-4', type: 'separator' },
@@ -469,7 +471,7 @@ export function createWorkspaceState(getProps: () => RecipeWorkspace) {
 			id: 'duplicate',
 			type: 'button',
 			icon: WORKSPACE_ICONS.duplicate,
-			label: 'Duplicate',
+			label: t('duplicate'),
 			disabled: (props.selectedNodeIds ?? []).length === 0 || !props.allowDuplicateNodes,
 			onclick: handleDuplicateSelected
 		},
@@ -477,7 +479,7 @@ export function createWorkspaceState(getProps: () => RecipeWorkspace) {
 			id: 'delete',
 			type: 'button',
 			icon: WORKSPACE_ICONS.delete,
-			label: 'Delete',
+			label: t('delete'),
 			disabled: (props.selectedNodeIds ?? []).length === 0 || !props.allowDeleteNodes,
 			onclick: handleDeleteSelected
 		}

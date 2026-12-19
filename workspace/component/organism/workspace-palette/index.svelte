@@ -108,7 +108,7 @@
 					class={`workspace-palette__category${category === selectedCategory ? ' workspace-palette__category--active' : ''}`}
 					onclick={() => state.handleCategorySelect(category)}
 				>
-					{category === 'all' ? t('all') : category}
+					{state.categoryLabel(category)}
 				</button>
 			{/each}
 		</div>
@@ -129,7 +129,7 @@
 					{#if viewMode === 'list'}
 						<div class="workspace-palette__group">
 							{#if category !== 'all'}
-								<h4 class="workspace-palette__group-title">{category}</h4>
+								<h4 class="workspace-palette__group-title">{state.categoryLabel(category)}</h4>
 							{/if}
 							{#each categoryItems as item, index (item.id ?? index)}
 								<button

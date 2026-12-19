@@ -22,15 +22,16 @@ export function createStylistGraphWorkspaceComponentState(
 		worldBounds: Exclude<RecipeStylistGraphWorkspace['worldBounds'], undefined>;
 	}
 ) {
+	const t = useMessage(WORKSPACE_STYLIST_GRAPH_WORKSPACE_MESSAGE);
 	const props = $derived(getProps());
 	const browser = typeof window !== 'undefined';
 	const THEME_OPTIONS: (typeof TOKEN_THEME_MODE)[number][] = ['default', 'light', 'dark'];
-	const TOOL_OPTIONS: { mode: GraphToolMode; label: string }[] = [
-		{ mode: 'select', label: 'Select' },
-		{ mode: 'pan', label: 'Pan' },
-		{ mode: 'frame', label: 'Frame' },
-		{ mode: 'inspect', label: 'Inspect' }
-	];
+	const TOOL_OPTIONS: { mode: GraphToolMode; label: string }[] = $derived([
+		{ mode: 'select', label: t('select') },
+		{ mode: 'pan', label: t('pan') },
+		{ mode: 'frame', label: t('frame') },
+		{ mode: 'inspect', label: t('inspect') }
+	]);
 	const ICON_BY_CATEGORY: Record<GraphNodeCategory, string> = {
 		cluster: 'NS',
 		signal: 'SG',
@@ -38,15 +39,12 @@ export function createStylistGraphWorkspaceComponentState(
 		delivery: 'DL',
 		narrative: 'NV'
 	};
-	const DEFAULT_NODE_DRAFT: GraphNodeDraft = {
-		title: 'New Node',
+	const DEFAULT_NODE_DRAFT: Omit<GraphNodeDraft, 'title' | 'summary' | 'details'> = {
 		category: 'signal',
-		summary: 'Editable node',
 		color: '#102a43',
 		accent: '#60a5fa',
 		width: 260,
-		height: 160,
-		details: 'First detail\nSecond detail'
+		height: 160
 	};
 	function isWorkspaceConnection(
 		connection: GraphWorkspaceConnectionInput
@@ -71,7 +69,7 @@ export function createStylistGraphWorkspaceComponentState(
 			endId: connection.endId
 		};
 	}
-	const t = useMessage(WORKSPACE_STYLIST_GRAPH_WORKSPACE_MESSAGE);
+
 	// Texts of a new node follow the provider locale; the rest of the draft is plain data.
 	const defaultNodeDraft = (): GraphNodeDraft => ({
 		...DEFAULT_NODE_DRAFT,
@@ -402,7 +400,7 @@ export function createStylistGraphWorkspaceComponentState(
 		const id = createUniqueNodeId(nodeDraft.title);
 		const nextNode: GraphWorkspaceNode = {
 			id,
-			title: nodeDraft.title.trim() || 'New Node',
+			title: nodeDraft.title.trim() || t('newNode'),
 			category: nodeDraft.category,
 			x: clamp(
 				Math.round(zoomCenterX - nodeDraft.width / 2),
@@ -418,7 +416,7 @@ export function createStylistGraphWorkspaceComponentState(
 			height: Math.max(80, Math.round(nodeDraft.height)),
 			color: nodeDraft.color,
 			accent: nodeDraft.accent,
-			summary: nodeDraft.summary.trim() || 'Editable node',
+			summary: nodeDraft.summary.trim() || t('newNodeSummary'),
 			details: nodeDraft.details
 				.split('\n')
 				.map((item) => item.trim())
@@ -440,7 +438,7 @@ export function createStylistGraphWorkspaceComponentState(
 		const duplicateNode: GraphWorkspaceNode = {
 			...selectedNode,
 			id: duplicateId,
-			title: `${selectedNode.title} Copy`,
+			title: t('copyOf', { name: selectedNode.title }),
 			x: clamp(selectedNode.x + 60, 0, props['worldBounds'].width - selectedNode.width),
 			y: clamp(selectedNode.y + 60, 0, props['worldBounds'].height - selectedNode.height)
 		};

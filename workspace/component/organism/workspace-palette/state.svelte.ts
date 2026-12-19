@@ -1,8 +1,11 @@
 import { ObjectManagerWorkspacePalette } from '$stylist/workspace/class/manager/workspace-palette';
 import type { SlotWorkspaceNode as WorkspacePaletteItem } from '$stylist/workspace/interface/slot/workspace-node';
 import type { RecipeWorkspacePalette as WorkspacePaletteProps } from '$stylist/workspace/interface/recipe/workspace-palette';
+import { WORKSPACE_WORKSPACE_PALETTE_MESSAGE } from '$stylist/workspace/const/record/workspace-palette-message';
+import { useMessage } from '$stylist/localization/function/hook/use-message';
 
 export function createWorkspacePaletteState(getProps: () => WorkspacePaletteProps) {
+	const t = useMessage(WORKSPACE_WORKSPACE_PALETTE_MESSAGE);
 	const props = $derived(getProps());
 	const filteredItems = $derived(
 		ObjectManagerWorkspacePalette.filterItems(
@@ -47,6 +50,13 @@ export function createWorkspacePaletteState(getProps: () => WorkspacePaletteProp
 	};
 
 	return {
+		categoryLabel(category: string) {
+			if (category === 'all') return t('all');
+			const key = `category${category}`;
+			return Object.hasOwn(WORKSPACE_WORKSPACE_PALETTE_MESSAGE.text.en, key)
+				? t(key as keyof typeof WORKSPACE_WORKSPACE_PALETTE_MESSAGE.text.en)
+				: category;
+		},
 		get filteredItems() {
 			return filteredItems;
 		},

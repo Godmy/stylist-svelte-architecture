@@ -52,7 +52,8 @@ export function createSchemaState(getProps: () => RecipeSchema) {
 	const migrateParseResult = $derived.by(() => {
 		const merged = mergeSchemaDocuments(
 			liveParseResult.document,
-			scienceDomainParseResult.document
+			scienceDomainParseResult.document,
+			(table) => tp('conflict', { table })
 		);
 
 		return {

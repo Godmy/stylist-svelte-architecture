@@ -1,4 +1,8 @@
 <script lang="ts">
+	import { ERD_SCHEMA_VIEW_MESSAGE } from '$stylist/erd/const/record/schema-view-message';
+	import { useMessage } from '$stylist/localization/function/hook/use-message';
+	const t = useMessage(ERD_SCHEMA_VIEW_MESSAGE);
+
 	import SchemaDependency from '$stylist/erd/component/atom/schema-dependency/index.svelte';
 	import SchemaTable from '$stylist/erd/component/molecule/schema-table/index.svelte';
 	import SchemaGravity from '$stylist/erd/component/molecule/schema-gravity/index.svelte';
@@ -64,7 +68,7 @@
 						>
 							<button
 								type="button"
-								aria-label={`Move gravity zone ${i + 1}`}
+								aria-label={t('moveGravity', { number: i + 1 })}
 								onclick={() => state.selectGravityZone(zone.id)}
 								onpointerdown={(event) => state.startGravityDrag(event, zone.id)}
 								onpointermove={(event) => state.moveGravityDrag(event, zone.id)}
@@ -87,7 +91,7 @@
 							<button
 								type="button"
 								class={`schema-view__cluster-label ${state.draggable ? 'schema-view__cluster-label--draggable' : ''} ${state.draggedClusterDomain === panel.domain ? 'schema-view__cluster-label--dragging' : ''}`}
-								aria-label={`Drag the ${panel.label} domain`}
+								aria-label={t('dragDomain', { name: panel.label })}
 								style={`font-size:${Math.min(20, 12 / state.zoom, (panel.width - 36) / (panel.label.length * 0.7))}px`}
 								onpointerdown={(event) => state.startClusterDrag(event, panel.domain)}
 								onpointermove={(event) => state.moveClusterDrag(event, panel.domain)}
@@ -137,8 +141,8 @@
 						data-table-id={table.id}
 						style={`left:${position.x}px; top:${position.y}px;`}
 						role="group"
-						aria-roledescription={state.draggable ? 'draggable table' : 'table'}
-						aria-label={`Table ${table.name}`}
+						aria-roledescription={state.draggable ? t('draggableTable') : t('table')}
+						aria-label={t('tableName', { name: table.name })}
 						ondblclick={(event) => {
 							// Dragging captures the pointer on this wrapper, so the
 							// double-click target may be the wrapper rather than its header.

@@ -4,6 +4,12 @@ import type { MessageCatalog } from '$stylist/localization/type/object/message-c
 export const WORKSPACE_WORKSPACE_PALETTE_MESSAGE = {
 	id: 'workspace/component/organism/workspace-palette',
 	role: {
+		categorydefault: 'value',
+		categorysource: 'value',
+		categoryprocessor: 'value',
+		categoryoutput: 'value',
+		categorygateway: 'value',
+		categorycustom: 'value',
 		title: 'title',
 		close: 'aria-label',
 		search: 'placeholder',
@@ -15,6 +21,12 @@ export const WORKSPACE_WORKSPACE_PALETTE_MESSAGE = {
 	},
 	text: {
 		en: {
+			categorydefault: 'Default',
+			categorysource: 'Source',
+			categoryprocessor: 'Processor',
+			categoryoutput: 'Output',
+			categorygateway: 'Gateway',
+			categorycustom: 'Custom',
 			title: 'Workspace Palette',
 			close: 'Close palette',
 			search: 'Search nodes...',
@@ -25,6 +37,12 @@ export const WORKSPACE_WORKSPACE_PALETTE_MESSAGE = {
 			all: 'All'
 		},
 		ru: {
+			categorydefault: 'По умолчанию',
+			categorysource: 'Источник',
+			categoryprocessor: 'Обработчик',
+			categoryoutput: 'Вывод',
+			categorygateway: 'Шлюз',
+			categorycustom: 'Пользовательский',
 			title: 'Палитра узлов',
 			close: 'Закрыть палитру',
 			search: 'Поиск узлов…',

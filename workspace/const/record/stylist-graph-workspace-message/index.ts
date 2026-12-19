@@ -1,6 +1,4 @@
 import type { MessageCatalog } from '$stylist/localization/type/object/message-catalog';
-
-/** Messages of StylistGraphWorkspace, node categories and the defaults of a new node. */
 export const WORKSPACE_STYLIST_GRAPH_WORKSPACE_MESSAGE = {
 	id: 'workspace/component/organism/stylist-graph-workspace',
 	role: {
@@ -54,7 +52,9 @@ export const WORKSPACE_STYLIST_GRAPH_WORKSPACE_MESSAGE = {
 		live: 'value',
 		newNode: 'title',
 		newNodeSummary: 'value',
-		newNodeDetails: 'content'
+		newNodeDetails: 'content',
+		copyOf: 'title',
+		detailCount: 'status'
 	},
 	text: {
 		en: {
@@ -111,7 +111,12 @@ export const WORKSPACE_STYLIST_GRAPH_WORKSPACE_MESSAGE = {
 			live: 'Live',
 			newNode: 'New Node',
 			newNodeSummary: 'Editable node',
-			newNodeDetails: 'First detail\nSecond detail'
+			newNodeDetails: 'First detail\nSecond detail',
+			copyOf: '{name} Copy',
+			detailCount: {
+				one: '{count} detail',
+				other: '{count} details'
+			}
 		},
 		ru: {
 			cluster: 'кластер',
@@ -169,7 +174,14 @@ export const WORKSPACE_STYLIST_GRAPH_WORKSPACE_MESSAGE = {
 			live: 'Онлайн',
 			newNode: 'Новый узел',
 			newNodeSummary: 'Редактируемый узел',
-			newNodeDetails: 'Первая деталь\nВторая деталь'
+			newNodeDetails: 'Первая деталь\nВторая деталь',
+			copyOf: '{name} — копия',
+			detailCount: {
+				one: '{count} деталь',
+				few: '{count} детали',
+				many: '{count} деталей',
+				other: '{count} детали'
+			}
 		}
 	}
 } as const satisfies MessageCatalog;

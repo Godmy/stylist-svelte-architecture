@@ -33,7 +33,7 @@
 			ondblclick={state.handleDoubleClick}
 			onclick={state.handleDoubleClick}
 			disabled={!props.editable}
-			aria-label={props.editable ? `Edit ${state.title}` : state.title}
+			aria-label={props.editable ? t('editNamed', { name: state.title }) : state.title}
 		>
 			<span class="node-header__title">{state.title}</span>
 		</button>

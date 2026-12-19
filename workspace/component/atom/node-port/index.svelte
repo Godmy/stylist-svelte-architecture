@@ -1,4 +1,8 @@
 <script lang="ts">
+	import { WORKSPACE_NODE_PORT_MESSAGE } from '$stylist/workspace/const/record/node-port-message';
+	import { useMessage } from '$stylist/localization/function/hook/use-message';
+	const t = useMessage(WORKSPACE_NODE_PORT_MESSAGE);
+
 	import BaseIcon from '$stylist/svg/component/atom/icon/index.svelte';
 	import type { RecipeNodePort } from '$stylist/workspace/interface/recipe/node-port';
 	import type { TokenPropertyType } from '$stylist/workspace/type/alias/property-type';
@@ -39,7 +43,7 @@
 	data-port-direction={props.direction}
 	data-port-type={dataType}
 	data-port-connected={state.connected}
-	aria-label={label || `Port ${props.id}`}
+	aria-label={label || t('port', { name: props.id ?? '' })}
 	role="button"
 	tabindex={0}
 	onmousedown={(event) => props.onConnectionStart?.(event)}

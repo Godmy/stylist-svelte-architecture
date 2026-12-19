@@ -1,4 +1,8 @@
 <script lang="ts">
+	import { GRAPH_GRAPH_NODE_MESSAGE } from '$stylist/graph/const/record/graph-node-message';
+	import { useMessage } from '$stylist/localization/function/hook/use-message';
+	const t = useMessage(GRAPH_GRAPH_NODE_MESSAGE);
+
 	import type { RecipeGraphNode } from '$stylist/graph/interface/recipe/graph-node';
 	import createGraphNodeState from '$stylist/graph/component/atom/graph-node/state.svelte';
 
@@ -32,7 +36,7 @@
 	style={state.style}
 	data-node-id={props.id}
 	data-node-type={props.type ?? 'default'}
-	aria-label={`Graph node ${label}`}
+	aria-label={t('node', { name: label })}
 	{...restProps}
 >
 	{#if props.children}

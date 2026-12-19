@@ -1,6 +1,4 @@
 import type { MessageCatalog } from '$stylist/localization/type/object/message-catalog';
-
-/** Default texts of ZwickyScene; the title and text props override them. */
 export const GRAPH_ZWICKY_SCENE_MESSAGE = {
 	id: 'graph/component/organism/zwicky-scene',
 	role: {
@@ -12,7 +10,21 @@ export const GRAPH_ZWICKY_SCENE_MESSAGE = {
 		selected: 'status',
 		dependencies: 'value',
 		clear: 'action',
-		hint: 'hint'
+		hint: 'hint',
+		filters: 'label',
+		searchFilters: 'label',
+		related: 'label',
+		showLinks: 'label',
+		filterHelp: 'label',
+		filtersEmpty: 'label',
+		matched: 'label',
+		context: 'label',
+		empty: 'label',
+		noOptions: 'label',
+		clearSelection: 'label',
+		selectionHint: 'label',
+		showFilters: 'label',
+		hideFilters: 'label'
 	},
 	text: {
 		en: {
@@ -24,7 +36,21 @@ export const GRAPH_ZWICKY_SCENE_MESSAGE = {
 			selected: 'selected',
 			dependencies: 'deps',
 			clear: '✕ clear all filters',
-			hint: 'Drag · Wheel · F fit · Click select · Pills filter'
+			hint: 'Drag · Wheel · F fit · Click select · Pills filter',
+			filters: 'Filters',
+			searchFilters: 'Search filters',
+			related: 'Include directly connected nodes',
+			showLinks: 'Show connections',
+			filterHelp: 'OR within a group, AND between groups.',
+			filtersEmpty: 'No filters selected: all nodes are shown.',
+			matched: 'Matching',
+			context: 'Connected',
+			empty: 'No matching nodes. Clear a filter to broaden the result.',
+			noOptions: 'No matching filters',
+			clearSelection: 'Clear node selection',
+			selectionHint: 'Only connections of the selected node are shown.',
+			showFilters: 'Show filters',
+			hideFilters: 'Hide filters'
 		},
 		ru: {
 			title: 'Граф Цвикки',
@@ -35,7 +61,21 @@ export const GRAPH_ZWICKY_SCENE_MESSAGE = {
 			selected: 'выбрано',
 			dependencies: 'завис.',
 			clear: '✕ сбросить фильтры',
-			hint: 'Перетаскивание · колесо · F — вписать · щелчок — выбор · плашки — фильтр'
+			hint: 'Перетаскивание · колесо · F — вписать · щелчок — выбор · плашки — фильтр',
+			filters: 'Фильтры',
+			searchFilters: 'Поиск фильтров',
+			related: 'Включить непосредственно связанные узлы',
+			showLinks: 'Показать связи',
+			filterHelp: 'ИЛИ внутри группы, И между группами.',
+			filtersEmpty: 'Фильтры не выбраны: показаны все узлы.',
+			matched: 'Подходящие',
+			context: 'Связанные',
+			empty: 'Подходящих узлов нет. Сбросьте фильтр, чтобы расширить результат.',
+			noOptions: 'Подходящих фильтров нет',
+			clearSelection: 'Снять выделение узла',
+			selectionHint: 'Показаны только связи выбранного узла.',
+			showFilters: 'Показать фильтры',
+			hideFilters: 'Скрыть фильтры'
 		}
 	}
 } as const satisfies MessageCatalog;

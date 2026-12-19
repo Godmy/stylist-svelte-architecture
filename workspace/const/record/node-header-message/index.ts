@@ -1,6 +1,4 @@
 import type { MessageCatalog } from '$stylist/localization/type/object/message-catalog';
-
-/** Messages of NodeHeader. */
 export const WORKSPACE_NODE_HEADER_MESSAGE = {
 	id: 'workspace/component/atom/node-header',
 	role: {
@@ -11,7 +9,8 @@ export const WORKSPACE_NODE_HEADER_MESSAGE = {
 		close: 'hint',
 		closeLabel: 'aria-label',
 		delete: 'hint',
-		deleteLabel: 'aria-label'
+		deleteLabel: 'aria-label',
+		editNamed: 'aria-label'
 	},
 	text: {
 		en: {
@@ -22,7 +21,8 @@ export const WORKSPACE_NODE_HEADER_MESSAGE = {
 			close: 'Close',
 			closeLabel: 'Close node',
 			delete: 'Delete',
-			deleteLabel: 'Delete node'
+			deleteLabel: 'Delete node',
+			editNamed: 'Edit {name}'
 		},
 		ru: {
 			duplicate: 'Дублировать',
@@ -32,7 +32,8 @@ export const WORKSPACE_NODE_HEADER_MESSAGE = {
 			close: 'Закрыть',
 			closeLabel: 'Закрыть узел',
 			delete: 'Удалить',
-			deleteLabel: 'Удалить узел'
+			deleteLabel: 'Удалить узел',
+			editNamed: 'Изменить {name}'
 		}
 	}
 } as const satisfies MessageCatalog;

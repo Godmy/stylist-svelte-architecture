@@ -26,13 +26,15 @@
 			}
 		}}
 		aria-expanded={state.isExpanded}
-		aria-label={`Graph node card for ${props.node.name ?? props.node.title ?? props.node.id ?? 'node'}`}
+		aria-label={t('card', {
+			name: props.node.name ?? props.node.title ?? props.node.id ?? t('node')
+		})}
 	>
 		<div class="graph-node-card__icon">
 			<Icon name={state.getIconName(props.node.type ?? 'default')} size="sm" />
 		</div>
 		<div class={state.titleClass}>{props.node.name ?? props.node.title ?? props.node.id}</div>
-		<div class={state.typeClass}>{props.node.type ?? 'default'}</div>
+		<div class={state.typeClass}>{props.node.type ?? t('defaultType')}</div>
 	</div>
 
 	{#if state.isExpanded}
@@ -55,7 +57,7 @@
 									state.handleFieldClick(field);
 								}
 							}}
-							aria-label={`Field ${field.name} of type ${field.type}`}
+							aria-label={t('field', { name: field.name, type: field.type })}
 						>
 							<span class={state.fieldNameClass}>
 								{field.name}

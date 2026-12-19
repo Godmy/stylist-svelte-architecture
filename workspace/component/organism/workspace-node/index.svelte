@@ -1,4 +1,8 @@
 <script lang="ts">
+	import { WORKSPACE_WORKSPACE_NODE_MESSAGE } from '$stylist/workspace/const/record/workspace-node-message';
+	import { useMessage } from '$stylist/localization/function/hook/use-message';
+	const t = useMessage(WORKSPACE_WORKSPACE_NODE_MESSAGE);
+
 	import type { RecipeWorkspaceNode } from '$stylist/workspace/interface/recipe/workspace-node';
 	import NodeHeader from '$stylist/workspace/component/atom/node-header/index.svelte';
 	import NodeProperty from '$stylist/workspace/component/atom/node-property/index.svelte';
@@ -45,7 +49,8 @@
 					<div class={state.semanticTitleClasses}>{props.title}</div>
 					{#if state.presentation.showDescription}
 						<div class={state.semanticDescriptionClasses}>
-							{props.type ?? 'default'} · {state.presentation.stage} · {state.presentation.size}
+							{props.type ?? t('defaultType')} · {state.presentation.stage} · {state.presentation
+								.size}
 						</div>
 					{/if}
 				</div>
