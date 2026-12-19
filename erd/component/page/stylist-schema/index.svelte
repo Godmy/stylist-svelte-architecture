@@ -11,22 +11,34 @@
 	<header>
 		<h1>Stylist · ERD</h1>
 		<nav aria-label="Databases">
-			{#each props.databases as database (database.id)}
-				<a
-					href={`?database=${encodeURIComponent(database.id)}`}
-					aria-current={database.id === props.databaseId ? 'page' : undefined}
-				>
-					{database.title}
-				</a>
+			{#each state.databases as database (database.id)}
+				{#if state.remote}
+					<button
+						type="button"
+						aria-pressed={database.id === state.databaseId}
+						onclick={() => state.select(database.id)}
+					>
+						{database.title}
+					</button>
+				{:else}
+					<a
+						href={`?database=${encodeURIComponent(database.id)}`}
+						aria-current={database.id === state.databaseId ? 'page' : undefined}
+					>
+						{database.title}
+					</a>
+				{/if}
 			{/each}
 		</nav>
 		<p>Database structure · Refresh to reload. Diagram edits stay in this view.</p>
+		{#if state.loading}<p role="status">Loading…</p>{/if}
+		{#if state.error}<p role="alert">Could not load the schema: {state.error}</p>{/if}
 	</header>
 	<div class="stylist-schema__diagram">
-		{#key props.databaseId}
-			{#if props.value.trim()}
+		{#key state.databaseId}
+			{#if state.value.trim()}
 				<Schema
-					value={props.value}
+					value={state.value}
 					title={state.title}
 					layout="clusters"
 					showRelations
@@ -34,7 +46,7 @@
 					draggable
 					textPanelVisible={false}
 				/>
-			{:else}
+			{:else if !state.loading && !state.error}
 				<p>No tables in this database.</p>
 			{/if}
 		{/key}
@@ -71,14 +83,19 @@
 		flex-wrap: wrap;
 		gap: 0.5rem;
 	}
-	a {
+	a,
+	button {
+		font: inherit;
+		background: none;
+		cursor: pointer;
 		color: inherit;
 		padding: 0.5rem 0.75rem;
 		border: 1px solid currentColor;
 		border-radius: 0.5rem;
 		text-decoration: none;
 	}
-	a[aria-current='page'] {
+	a[aria-current='page'],
+	button[aria-pressed='true'] {
 		font-weight: 700;
 		background: color-mix(in srgb, currentColor 12%, transparent);
 	}

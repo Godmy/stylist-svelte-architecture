@@ -6,15 +6,24 @@ export default {
 	component: StylistSchema,
 	title: 'Stylist schema',
 	description:
-		'Site database ERD. The host provides current SQLite metadata; this preview uses sample structure.',
+		'Site database ERD. `src` loads the live SQLite structure from the site (owner only); the Demo preset shows sample structure without a server.',
 	args: {
-		databases: [
-			{ id: 'translation', title: 'Translation · catalog' },
-			{ id: 'hackathon', title: 'Hackathon' }
-		],
-		databaseId: 'translation',
-		value:
-			'table locale {\n code TEXT pk\n}\n\ntable translation {\n node TEXT pk\n locale TEXT pk -> locale.code\n value TEXT required\n}\n'
+		src: '/api/database/schema'
+	},
+	controls: {
+		src: { type: 'text' }
+	},
+	presets: {
+		Demo: {
+			src: '',
+			databases: [
+				{ id: 'translation', title: 'Translation · catalog' },
+				{ id: 'hackathon', title: 'Hackathon' }
+			],
+			databaseId: 'translation',
+			value:
+				'table locale {\n code TEXT pk\n}\n\ntable translation {\n node TEXT pk\n locale TEXT pk -> locale.code\n value TEXT required\n}\n'
+		}
 	},
 	layout: 'fullscreen'
 } satisfies ContractStory<RecipeStylistSchema>;
