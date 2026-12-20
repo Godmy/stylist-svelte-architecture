@@ -2,7 +2,7 @@ import { ERD_STYLIST_SCHEMA_MESSAGE } from '$stylist/erd/const/record/stylist-sc
 import { useMessage } from '$stylist/localization/function/hook/use-message';
 import type { RecipeStylistSchema } from '$stylist/erd/interface/recipe/stylist-schema';
 import type { SlotStylistSchema } from '$stylist/erd/interface/slot/stylist-schema';
-import { asyncGetJsonSource } from '$stylist/management/function/async-get/json-source';
+import { asyncGetJsonSource } from '$stylist/html/function/async-get/json-source';
 
 export default function createStylistSchemaState(getProps: () => RecipeStylistSchema) {
 	const t = useMessage(ERD_STYLIST_SCHEMA_MESSAGE);
