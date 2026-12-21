@@ -16,4 +16,4 @@ are included in the shared portable translation seed; `treejs` already uses this
 
 Part of the shared stylist-svelte package. Development, indexing and sandbox integration are managed by the umbrella repository.
 
-`presentation` moved to [stylist-svelte-prezi](https://github.com/Godmy/stylist-svelte-prezi) (mounted at `modules/prototype/presentation`) with its history.
+`presentation` moved to [stylist-svelte-presentation](https://github.com/Godmy/stylist-svelte-presentation) (mounted at `modules/prototype/presentation`) with its history.
