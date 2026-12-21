@@ -8,6 +8,7 @@ export const ZWICKY_DOMAIN_COLOR: Record<string, readonly [number, number, numbe
 	color: [0.96, 0.18, 0.65],
 	commerce: [0.92, 0.72, 0.1],
 	control: [0.38, 0.82, 0.96],
+	dashboard: [0.24, 0.62, 0.9],
 	development: [0.48, 0.96, 0.28],
 	domain: [0.18, 0.38, 0.92],
 	file: [0.76, 0.66, 0.5],
