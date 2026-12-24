@@ -65,22 +65,22 @@ test('src loads the live schema and replaces the sample props', async () => {
 		'/api/database/schema',
 		expect.objectContaining({ headers: { accept: 'application/json' } })
 	);
-	expect(view.getByRole('button', { name: 'Translation · catalog' }).getAttribute('aria-pressed')).toBe(
-		'true'
-	);
+	expect(
+		view.getByRole('tab', { name: 'Translation · catalog' }).getAttribute('aria-selected')
+	).toBe('true');
 });
 
 test('choosing another database requests src?database=<id> in place', async () => {
 	const view = render(StylistSchema, { src: '/api/database/schema' });
 	await waitFor(() => expect(view.container.textContent).toContain('locale_live'));
-	await fireEvent.click(view.getByRole('button', { name: 'Coordination · agent work' }));
+	await fireEvent.click(view.getByRole('tab', { name: 'Coordination · agent work' }));
 	await waitFor(() => expect(view.container.textContent).toContain('task_live'));
 	expect(fetchMock).toHaveBeenLastCalledWith(
 		'/api/database/schema?database=coordination',
 		expect.anything()
 	);
 	expect(
-		view.getByRole('button', { name: 'Coordination · agent work' }).getAttribute('aria-pressed')
+		view.getByRole('tab', { name: 'Coordination · agent work' }).getAttribute('aria-selected')
 	).toBe('true');
 	expect(view.container.querySelector('a')).toBeNull();
 });
@@ -103,4 +103,25 @@ test('without src the props are shown as before, with navigation links', () => {
 	expect(view.getByRole('link', { name: 'Translation · catalog' }).getAttribute('href')).toBe(
 		'?database=translation'
 	);
+});
+
+test('ERD shows the help on its heading, then tabs, statistics and tools', async () => {
+	const view = render(StylistSchema, { src: '/api/database/schema' });
+	const first = await view.findByRole('tab', { name: 'Translation · catalog' });
+	expect(view.getAllByRole('heading')).toHaveLength(1);
+	expect(view.getByRole('heading').textContent).toContain('ERD');
+	expect(view.getAllByText('Translation · catalog')).toHaveLength(1);
+	const heading = view.getByRole('button', { name: 'ERD' });
+	const hint = view.getByRole('tooltip', { hidden: true });
+	expect(heading.getAttribute('aria-describedby')).toBe(hint.id);
+	await fireEvent.keyDown(heading, { key: 'Escape' });
+	expect(hint.classList.contains('dismissed')).toBe(true);
+	const panel = view.getByRole('tabpanel');
+	expect(panel.getAttribute('aria-labelledby')).toBe(first.id);
+	const stats = panel.querySelector('.schema-header__stats')!;
+	const toolbar = panel.querySelector('.schema-tool')!;
+	expect(stats.compareDocumentPosition(toolbar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+	await fireEvent.keyDown(first, { key: 'ArrowRight' });
+	expect(document.activeElement).toBe(view.getAllByRole('tab')[1]);
+	expect(fetchMock).toHaveBeenCalledTimes(1);
 });

@@ -57,9 +57,8 @@ export default function createStylistSchemaState(getProps: () => RecipeStylistSc
 		remote ? (loaded?.databaseId ?? chosen ?? '') : (props.databaseId ?? '')
 	);
 	const value = $derived(remote ? (loaded?.value ?? '') : (props.value ?? ''));
-	const title = $derived(
-		databases.find((database) => database.id === databaseId)?.title ?? databaseId
-	);
+	const activeIndex = $derived(databases.findIndex((database) => database.id === databaseId));
+	let hintDismissed = $state(false);
 	return {
 		get remote() {
 			return remote;
@@ -73,8 +72,43 @@ export default function createStylistSchemaState(getProps: () => RecipeStylistSc
 		get value() {
 			return value;
 		},
-		get title() {
-			return title;
+		get activeIndex() {
+			return activeIndex;
+		},
+		get hintDismissed() {
+			return hintDismissed;
+		},
+		showHint() {
+			hintDismissed = false;
+		},
+		onHintKey(event: KeyboardEvent) {
+			if (event.key === 'Escape') hintDismissed = true;
+		},
+		// Manual activation keeps keyboard navigation from fetching every intermediate database.
+		onTabKey(event: KeyboardEvent & { currentTarget: HTMLButtonElement }) {
+			const tabs =
+				event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="tab"]');
+			if (!tabs?.length) return;
+			const index = Array.from(tabs).indexOf(event.currentTarget);
+			let target: number;
+			switch (event.key) {
+				case 'ArrowLeft':
+					target = (index + tabs.length - 1) % tabs.length;
+					break;
+				case 'ArrowRight':
+					target = (index + 1) % tabs.length;
+					break;
+				case 'Home':
+					target = 0;
+					break;
+				case 'End':
+					target = tabs.length - 1;
+					break;
+				default:
+					return;
+			}
+			event.preventDefault();
+			tabs[target].focus();
 		},
 		get loading() {
 			return loading;
