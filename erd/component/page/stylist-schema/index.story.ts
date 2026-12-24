@@ -14,11 +14,13 @@ export default {
 		src: { type: 'text' }
 	},
 	presets: {
+		Science: { src: '/api/database/schema?database=science' },
 		Demo: {
 			src: '',
 			databases: [
 				{ id: 'translation', title: 'Translation · catalog' },
-				{ id: 'hackathon', title: 'Hackathon' }
+				{ id: 'hackathon', title: 'Hackathon' },
+				{ id: 'science', title: 'Science · clients' }
 			],
 			databaseId: 'translation',
 			value:
